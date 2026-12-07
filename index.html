@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>찜질방 목록</title>
 
-  <!-- 카카오 JavaScript SDK (카카오내비 연동용) -->
-  <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" crossorigin="anonymous"></script>
-
   <style>
     :root {
       --bg: #f7f7f9;
@@ -176,6 +173,8 @@
       cursor: pointer;
       text-decoration: none;
       white-space: nowrap;
+      width: 100%;
+      max-width: 52px;
     }
     .navi-btn:active { filter: brightness(0.95); }
     .navi-btn svg { width: 12px; height: 12px; }
@@ -186,7 +185,6 @@
       align-items: center;
       gap: 4px;
     }
-    .navi-stack .navi-btn { width: 100%; max-width: 52px; }
 
     .tmap-btn {
       background: #1f4ef5;
@@ -268,23 +266,6 @@
 <div class="toast" id="toast">복사됨</div>
 
 <script>
-  /* ===== 카카오 SDK 초기화 ===== */
-  // 카카오 디벨로퍼스 > 내 애플리케이션 > 앱 키 > "JavaScript 키"를 넣으세요.
-  const KAKAO_JS_KEY = "fcd100899d06ae17fabdc99cc92a62a5";
-
-  function initKakao() {
-    try {
-      if (window.Kakao && !Kakao.isInitialized()) {
-        Kakao.init(KAKAO_JS_KEY);
-      }
-      return !!(window.Kakao && Kakao.isInitialized() && Kakao.Navi);
-    } catch (e) {
-      console.error("Kakao SDK 초기화 실패", e);
-      return false;
-    }
-  }
-  const KAKAO_READY = initKakao();
-
   const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
   const LS_MARKED = "jjimjilbang_marks_v2";
@@ -370,10 +351,10 @@
   }
 
   /**
-   * 카카오내비 버튼
-   * - 모바일 + 좌표 있음 → Kakao.Navi.start()로 카카오내비 앱에서 바로 길안내
-   *   (앱이 없으면 SDK가 설치 페이지로 보냄)
-   * - PC, 또는 좌표 없음 → 카카오맵 웹 길찾기/검색으로 폴백
+   * 카카오내비 버튼 (SDK 없이 앱 스킴 직접)
+   * - 모바일 + 좌표 있음 → kakaonavi://route 스킴으로 카카오내비 앱 실행
+   *   앱이 1.2초 안에 안 열리면 카카오맵 웹 길찾기로 폴백
+   * - PC, 또는 좌표 없음 → 카카오맵 웹 길찾기/검색
    */
   function createNaviBtn(item) {
     const name = item["시설명"] || "";
@@ -406,36 +387,40 @@
     `;
 
     link.addEventListener("click", (e) => {
-      // PC거나 좌표가 없으면 기본 링크(카카오맵 웹)로 이동
+      // PC거나 좌표 없으면 기본 링크(카카오맵 웹)로 이동
       if (!IS_MOBILE || !hasCoord) return;
 
-      if (!KAKAO_READY) {
-        // SDK 로드/초기화 실패 시 카카오맵 웹 길찾기로
-        return;
-      }
-
       e.preventDefault();
-      try {
-        Kakao.Navi.start({
-          name: name || addr,
-          x: lng,          // 경도
-          y: lat,          // 위도
-          coordType: "wgs84",
-        });
-      } catch (err) {
-        console.error(err);
-        window.open(link.href, "_blank");
-      }
+
+      // 카카오내비 앱 스킴 (epx = 경도, epy = 위도)
+      const scheme =
+        `kakaonavi://route?ep=${encodeURIComponent(name)}` +
+        `&epx=${lng}&epy=${lat}`;
+
+      // 1.2초 안에 앱이 안 열리면(페이지가 안 숨겨지면) 카카오맵 웹으로 폴백
+      const fallbackTimer = setTimeout(() => {
+        if (!document.hidden) {
+          window.location.href = link.href;
+        }
+      }, 1200);
+
+      const onHide = () => {
+        if (document.hidden) {
+          clearTimeout(fallbackTimer);
+          document.removeEventListener("visibilitychange", onHide);
+        }
+      };
+      document.addEventListener("visibilitychange", onHide);
+
+      // 앱 스킴 실행 (location.href 직접)
+      window.location.href = scheme;
     });
 
     return link;
   }
 
   /**
-   * 티맵 버튼
-   * - 모바일 + 좌표 있음 → tmap:// 스킴으로 티맵 앱 길안내
-   *   (1.5초 안에 앱이 안 열리면 스토어로 이동)
-   * - 좌표 없거나 PC → 버튼 숨김
+   * 티맵 버튼 (모바일 + 좌표 있을 때만 표시)
    */
   function createTmapBtn(item) {
     const name = item["시설명"] || item["원본 주소"] || "목적지";
