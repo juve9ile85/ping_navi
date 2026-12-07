@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>찜질방 목록</title>
+
+  <!-- 카카오 JavaScript SDK (카카오내비 연동용) -->
+  <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg: #f7f7f9;
+      --card: #ffffff;
+      --line: #e5e7eb;
+      --text: #1f2328;
+      --muted: #6b7280;
+      --accent: #2f6feb;
+      --accent-soft: #e8f0ff;
+      --danger-soft: #fff1f0;
+      --up-soft: #e7f8ec;
+      --down-soft: #fff1f0;
+      --down: #c0392b;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+      "Malgun Gothic", "Noto Sans KR", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    .tabs {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 6px 8px;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      flex: 0 0 auto;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .content {
+      flex: 1;
+      padding: 12px 8px 40px;
+      overflow-x: hidden;
+    }
+
+    .summary {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 2px 4px 10px;
+    }
+
+    table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    thead th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      background: #fafafa;
+      padding: 10px 4px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 4px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      font-size: 13px;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    .col-name { width: 26%; font-weight: 600; }
+    .col-addr { width: 30%; color: #374151; }
+    .col-hours { width: 18%; color: #374151; text-align: center; font-size: 12px; }
+    .col-navi { width: 12%; text-align: center; }
+    .col-note { width: 14%; text-align: center; }
+
+    .cell-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      min-width: 0;
+    }
+    .cell-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+    .cell-text.muted { color: #9ca3af; }
+
+    .copy-btn {
+      flex: 0 0 auto;
+      border: none;
+      background: #f1f3f5;
+      border-radius: 6px;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #4b5563;
+    }
+    .copy-btn:active { background: var(--accent-soft); color: var(--accent); }
+    .copy-btn.copied { background: #e7f8ec; color: #1a7f37; }
+    .copy-btn svg { width: 12px; height: 12px; }
+    .copy-btn.disabled { opacity: 0.35; pointer-events: none; }
+
+    .navi-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border: none;
+      background: #fee500;
+      color: #3c1e1e;
+      border-radius: 6px;
+      padding: 5px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .navi-btn:active { filter: brightness(0.95); }
+    .navi-btn svg { width: 12px; height: 12px; }
+
+    .note-btn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 5px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .note-btn.on {
+      background: var(--danger-soft);
+      color: var(--down);
+      border-color: #f5c6c0;
+    }
+
+    tr.marked .col-name .cell-text,
+    tr.marked .col-addr .cell-text {
+      text-decoration: line-through;
+      color: #9ca3af;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 10px;
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(31,35,40,0.92);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <nav class="tabs" id="tabs"></nav>
+
+  <main class="content">
+    <div class="summary" id="summary"></div>
+    <table>
+      <thead>
+      <tr>
+        <th class="col-name">상호</th>
+        <th class="col-addr">주소</th>
+        <th class="col-hours">영업시간</th>
+        <th class="col-navi">길찾기</th>
+        <th class="col-note">비고</th>
+      </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </main>
+</div>
+
+<div class="toast" id="toast">복사됨</div>
+
+<script>
+  /* ===== 카카오 SDK 초기화 ===== */
+  // 카카오 디벨로퍼스 > 내 애플리케이션 > 앱 키 > "JavaScript 키"를 넣으세요.
+  const KAKAO_JS_KEY = "fcd100899d06ae17fabdc99cc92a62a5";
+
+  function initKakao() {
+    try {
+      if (window.Kakao && !Kakao.isInitialized()) {
+        Kakao.init(KAKAO_JS_KEY);
+      }
+      return !!(window.Kakao && Kakao.isInitialized() && Kakao.Navi);
+    } catch (e) {
+      console.error("Kakao SDK 초기화 실패", e);
+      return false;
+    }
+  }
+  const KAKAO_READY = initKakao();
+
+  const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  const LS_MARKED = "jjimjilbang_marks_v2";
+
+  function loadSet(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      return new Set(raw ? JSON.parse(raw) : []);
+    } catch (e) { return new Set(); }
+  }
+  function saveSet(key, set) {
+    try { localStorage.setItem(key, JSON.stringify([...set])); } catch (e) {}
+  }
+
+  let currentRegion = null;
+  let DATA = {};
+  const marked = loadSet(LS_MARKED);
+
+  function itemKey(region, item) {
+    return `${region}::${item["시설명"]}::${item["원본 주소"] || ""}`;
+  }
+
+  async function loadData() {
+    try {
+      const res = await fetch("./data.json", { cache: "no-store" });
+      if (!res.ok) throw new Error("data.json 로드 실패: " + res.status);
+      DATA = await res.json();
+    } catch (e) {
+      console.error(e);
+      DATA = {};
+    }
+    buildTabs();
+    render();
+  }
+
+  function buildTabs() {
+    const tabs = document.getElementById("tabs");
+    tabs.innerHTML = "";
+    const regions = Object.keys(DATA);
+    if (!regions.length) return;
+
+    currentRegion = regions[0];
+
+    regions.forEach((region) => {
+      const btn = document.createElement("button");
+      btn.className = "tab" + (region === currentRegion ? " active" : "");
+      btn.dataset.region = region;
+      btn.textContent = region;
+      tabs.appendChild(btn);
+    });
+  }
+
+  function createCopyBtn(text, label) {
+    const btn = document.createElement("button");
+    btn.className = "copy-btn";
+    btn.type = "button";
+    btn.setAttribute("aria-label", label);
+    btn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+        <path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+      </svg>`;
+
+    if (!text) {
+      btn.classList.add("disabled");
+      btn.disabled = true;
+      return btn;
+    }
+
+    btn.addEventListener("click", async () => {
+      const ok = await copyToClipboard(text);
+      if (ok) {
+        btn.classList.add("copied");
+        showToast(`${label} 복사되었습니다`);
+        setTimeout(() => btn.classList.remove("copied"), 900);
+      } else {
+        showToast("복사 실패");
+      }
+    });
+
+    return btn;
+  }
+
+  /**
+   * 카카오내비 버튼
+   * - 모바일 + 좌표 있음 → Kakao.Navi.start()로 카카오내비 앱에서 바로 길안내
+   *   (앱이 없으면 SDK가 설치 페이지로 보냄)
+   * - PC, 또는 좌표 없음 → 카카오맵 웹 길찾기/검색으로 폴백
+   */
+  function createNaviBtn(item) {
+    const name = item["시설명"] || "";
+    const addr = item["원본 주소"] || "";
+
+    const lat = parseFloat(item["위도"]);
+    const lng = parseFloat(item["경도"]);
+    const hasCoord = !isNaN(lat) && !isNaN(lng);
+
+    if (!hasCoord && !addr) {
+      const span = document.createElement("span");
+      span.className = "cell-text muted";
+      span.textContent = "-";
+      return span;
+    }
+
+    const link = document.createElement("a");
+    link.className = "navi-btn";
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.href = hasCoord
+      ? `https://map.kakao.com/link/to/${encodeURIComponent(name)},${lat},${lng}`
+      : `https://map.kakao.com/link/search/${encodeURIComponent(addr)}`;
+
+    link.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2C7.6 2 4 5.1 4 8.9c0 2.4 1.6 4.5 4 5.9l-1 3.4c-.1.5.4.9.9.7l4.1-2.2c.1 0 .2 0 .3 0 4.4 0 8-3.1 8-6.9S16.4 2 12 2z"/>
+      </svg>
+      내비
+    `;
+
+    link.addEventListener("click", (e) => {
+      // PC거나 좌표가 없으면 기본 링크(카카오맵 웹)로 이동
+      if (!IS_MOBILE || !hasCoord) return;
+
+      if (!KAKAO_READY) {
+        // SDK 로드/초기화 실패 시 카카오맵 웹 길찾기로
+        return;
+      }
+
+      e.preventDefault();
+      try {
+        Kakao.Navi.start({
+          name: name || addr,
+          x: lng,          // 경도
+          y: lat,          // 위도
+          coordType: "wgs84",
+        });
+      } catch (err) {
+        console.error(err);
+        window.open(link.href, "_blank");
+      }
+    });
+
+    return link;
+  }
+
+  function render() {
+    const tbody = document.getElementById("tbody");
+    const summary = document.getElementById("summary");
+    const list = DATA[currentRegion] || [];
+
+    tbody.innerHTML = "";
+
+    if (!list.length) {
+      summary.textContent = "";
+      tbody.innerHTML = `<tr><td colspan="5"><div class="empty">표시할 데이터가 없습니다.</div></td></tr>`;
+      return;
+    }
+
+    summary.textContent = `${currentRegion} · 총 ${list.length}곳`;
+
+    const frag = document.createDocumentFragment();
+    list.forEach((item) => {
+      const name = item["시설명"] || "-";
+      const addr = item["원본 주소"] || "";
+      const hours = item["영업시간"] || "";
+      const key = itemKey(currentRegion, item);
+
+      const tr = document.createElement("tr");
+      tr.dataset.key = key;
+      if (marked.has(key)) tr.classList.add("marked");
+
+      const tdName = document.createElement("td");
+      tdName.className = "col-name";
+      const nameWrap = document.createElement("div");
+      nameWrap.className = "cell-wrap";
+      const spanName = document.createElement("span");
+      spanName.className = "cell-text";
+      spanName.textContent = name;
+      nameWrap.appendChild(spanName);
+      nameWrap.appendChild(createCopyBtn(name, "상호가"));
+      tdName.appendChild(nameWrap);
+
+      const tdAddr = document.createElement("td");
+      tdAddr.className = "col-addr";
+      const addrWrap = document.createElement("div");
+      addrWrap.className = "cell-wrap";
+      const spanAddr = document.createElement("span");
+      spanAddr.className = "cell-text" + (addr ? "" : " muted");
+      spanAddr.textContent = addr || "주소 없음";
+      addrWrap.appendChild(spanAddr);
+      addrWrap.appendChild(createCopyBtn(addr, "주소가"));
+      tdAddr.appendChild(addrWrap);
+
+      const tdHours = document.createElement("td");
+      tdHours.className = "col-hours";
+      tdHours.textContent = hours || "-";
+      if (hours === "24시간") {
+        tdHours.style.color = "#2f6feb";
+        tdHours.style.fontWeight = "700";
+      }
+
+      const tdNavi = document.createElement("td");
+      tdNavi.className = "col-navi";
+      tdNavi.appendChild(createNaviBtn(item));
+
+      const tdNote = document.createElement("td");
+      tdNote.className = "col-note";
+      const noteBtn = document.createElement("button");
+      noteBtn.className = "note-btn";
+      noteBtn.type = "button";
+      const isMarked = marked.has(key);
+      noteBtn.textContent = isMarked ? "표시" : "비고";
+      if (isMarked) noteBtn.classList.add("on");
+
+      noteBtn.addEventListener("click", () => {
+        if (marked.has(key)) {
+          marked.delete(key);
+          tr.classList.remove("marked");
+          noteBtn.classList.remove("on");
+          noteBtn.textContent = "비고";
+        } else {
+          marked.add(key);
+          tr.classList.add("marked");
+          noteBtn.classList.add("on");
+          noteBtn.textContent = "표시";
+        }
+        saveSet(LS_MARKED, marked);
+      });
+      tdNote.appendChild(noteBtn);
+
+      tr.appendChild(tdName);
+      tr.appendChild(tdAddr);
+      tr.appendChild(tdHours);
+      tr.appendChild(tdNavi);
+      tr.appendChild(tdNote);
+      frag.appendChild(tr);
+    });
+
+    tbody.appendChild(frag);
+  }
+
+  async function copyToClipboard(text) {
+    if (!text) return false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1400);
+  }
+
+  document.getElementById("tabs").addEventListener("click", (e) => {
+    const btn = e.target.closest(".tab");
+    if (!btn) return;
+    const region = btn.dataset.region;
+    if (region === currentRegion) return;
+    currentRegion = region;
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === btn));
+    render();
+  });
+
+  loadData();
+</script>
+</body>
+</html>
