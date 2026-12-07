@@ -265,7 +265,17 @@
 
 <div class="toast" id="toast">복사됨</div>
 
+<!-- Kakao JavaScript SDK 2.8.5 -->
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" crossorigin="anonymous"></script>
 <script>
+  // 카카오디벨로퍼스 JavaScript 키
+  const KAKAO_JAVASCRIPT_KEY = "fcd100899d06ae17fabdc99cc92a62a5";
+
+  // SDK 초기화
+  if (window.Kakao && !Kakao.isInitialized()) {
+    Kakao.init(KAKAO_JAVASCRIPT_KEY);
+  }
+
   const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
   const LS_MARKED = "jjimjilbang_marks_v2";
@@ -351,72 +361,69 @@
   }
 
   /**
-   * 카카오내비 버튼 (SDK 없이 앱 스킴 직접)
-   * - 모바일 + 좌표 있음 → kakaonavi://route 스킴으로 카카오내비 앱 실행
-   *   앱이 1.2초 안에 안 열리면 카카오맵 웹 길찾기로 폴백
-   * - PC, 또는 좌표 없음 → 카카오맵 웹 길찾기/검색
+   * 카카오내비 버튼
+   * - 모바일 + 좌표 있음: 공식 Kakao.Navi.start() 호출
+   * - PC 또는 좌표 없음: 카카오맵 검색 페이지로 이동
+   * - 비공식 kakaonavi://, kakaomap:// 스킴은 사용하지 않음
    */
   function createNaviBtn(item) {
-    const name = item["시설명"] || "";
+    const name = item["시설명"] || "목적지";
     const addr = item["원본 주소"] || "";
 
-    const lat = parseFloat(item["위도"]);
-    const lng = parseFloat(item["경도"]);
-    const hasCoord = !isNaN(lat) && !isNaN(lng);
+    const lat = Number.parseFloat(item["위도"]);
+    const lng = Number.parseFloat(item["경도"]);
+    const hasCoord = Number.isFinite(lat) && Number.isFinite(lng);
 
-    if (!hasCoord && !addr) {
-      const span = document.createElement("span");
-      span.className = "cell-text muted";
-      span.textContent = "-";
-      return span;
-    }
+    const query = (name + " " + addr).trim();
+    const webUrl = `https://map.kakao.com/?q=${encodeURIComponent(query)}`;
 
-    const link = document.createElement("a");
-    link.className = "navi-btn";
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.href = hasCoord
-      ? `https://map.kakao.com/link/to/${encodeURIComponent(name)},${lat},${lng}`
-      : `https://map.kakao.com/link/search/${encodeURIComponent(addr)}`;
-
-    link.innerHTML = `
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "navi-btn";
+    btn.innerHTML = `
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2C7.6 2 4 5.1 4 8.9c0 2.4 1.6 4.5 4 5.9l-1 3.4c-.1.5.4.9.9.7l4.1-2.2c.1 0 .2 0 .3 0 4.4 0 8-3.1 8-6.9S16.4 2 12 2z"/>
       </svg>
       내비
     `;
 
-    link.addEventListener("click", (e) => {
-      // PC거나 좌표 없으면 기본 링크(카카오맵 웹)로 이동
-      if (!IS_MOBILE || !hasCoord) return;
+    btn.addEventListener("click", () => {
+      // PC에서는 카카오맵 검색으로 연결
+      if (!IS_MOBILE) {
+        window.open(webUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
 
-      e.preventDefault();
+      // 좌표가 없으면 카카오내비 길 안내를 실행할 수 없음
+      if (!hasCoord) {
+        window.open(webUrl, "_blank", "noopener,noreferrer");
+        showToast("좌표가 없어 카카오맵 검색으로 연결합니다");
+        return;
+      }
 
-      // 카카오내비 앱 스킴 (epx = 경도, epy = 위도)
-      const scheme =
-        `kakaonavi://route?ep=${encodeURIComponent(name)}` +
-        `&epx=${lng}&epy=${lat}`;
+      // SDK 또는 초기화 실패 시 카카오맵 웹으로 폴백
+      if (!window.Kakao || !Kakao.isInitialized() || !Kakao.Navi) {
+        window.open(webUrl, "_blank", "noopener,noreferrer");
+        showToast("카카오내비 연결을 사용할 수 없어 카카오맵으로 이동합니다");
+        return;
+      }
 
-      // 1.2초 안에 앱이 안 열리면(페이지가 안 숨겨지면) 카카오맵 웹으로 폴백
-      const fallbackTimer = setTimeout(() => {
-        if (!document.hidden) {
-          window.location.href = link.href;
-        }
-      }, 1200);
-
-      const onHide = () => {
-        if (document.hidden) {
-          clearTimeout(fallbackTimer);
-          document.removeEventListener("visibilitychange", onHide);
-        }
-      };
-      document.addEventListener("visibilitychange", onHide);
-
-      // 앱 스킴 실행 (location.href 직접)
-      window.location.href = scheme;
+      try {
+        // 공식 카카오내비 JavaScript SDK
+        Kakao.Navi.start({
+          name: name,
+          x: lng,       // 경도
+          y: lat,       // 위도
+          coordType: "wgs84"
+        });
+      } catch (error) {
+        console.error("카카오내비 실행 오류:", error);
+        window.open(webUrl, "_blank", "noopener,noreferrer");
+        showToast("카카오내비 실행에 실패해 카카오맵으로 연결합니다");
+      }
     });
 
-    return link;
+    return btn;
   }
 
   /**
