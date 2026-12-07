@@ -35,16 +35,15 @@
       background: var(--bg);
     }
 
-    /* 헤더 */
+    /* 헤더: 로고만 좌측에 크게 */
     .header {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: flex-start;
+      padding: 12px 16px;
       background: var(--card);
       border-bottom: 1px solid var(--line);
     }
-    .header-logo { display: flex; align-items: center; height: 44px; }
-    .header-logo img { height: 100%; width: auto; max-width: 200px; object-fit: contain; display: block; }
-    .header-credit { font-size: 11px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+    .header-logo { display: flex; align-items: center; height: 64px; }
+    .header-logo img { height: 100%; width: auto; max-width: 280px; object-fit: contain; display: block; }
 
     /* 탭 */
     .tabs {
@@ -68,6 +67,7 @@
       display: flex; gap: 6px;
       padding: 8px 8px 0;
       flex-wrap: wrap;
+      align-items: center;
     }
     .sort-btn {
       border: 1px solid var(--line);
@@ -94,6 +94,24 @@
       opacity: 0.4;
       pointer-events: none;
     }
+
+    /* 24시간 필터 (우측) */
+    .filter-24 {
+      margin-left: auto;
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      padding: 6px 2px;
+    }
+    .filter-24 input {
+      width: 16px; height: 16px; margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .filter-24.on { color: var(--accent); }
 
     .content {
       flex: 1;
@@ -136,7 +154,6 @@
     .col-hours { width: 16%; color: #374151; text-align: center; font-size: 12px; }
     .col-navi  { width: 18%; text-align: center; }
 
-    /* 순번 뱃지 */
     .route-badge {
       display: inline-flex; align-items: center; justify-content: center;
       width: 22px; height: 22px;
@@ -251,7 +268,6 @@
     <div class="header-logo">
       <img src="logo.svg" alt="PING" />
     </div>
-    <div class="header-credit">made by · 무료로 만듦</div>
   </header>
 
   <nav class="tabs" id="tabs"></nav>
@@ -260,6 +276,10 @@
     <button class="sort-btn active" data-sort="default">기본순</button>
     <button class="sort-btn" data-sort="views">조회수순</button>
     <button class="sort-btn" data-sort="route" id="routeSortBtn" disabled>동선순</button>
+    <label class="filter-24" id="filter24Label">
+      <input type="checkbox" id="filter24" />
+      24시간만
+    </label>
   </div>
 
   <main class="content">
@@ -296,15 +316,25 @@
   let currentRegion = null;
   let DATA = {};
   let SORT_MODE = "default";       // "default" | "views" | "route"
-  const selected = new Set();      // 선택된 항목 키
-  let routeOrder = null;           // 동선 정렬 결과 (itemKey 배열)
+  const selected = new Set();
+  let routeOrder = null;
   let currentList = [];
+
+  // 24시간 필터 (마지막 선택 기억)
+  const LS_FILTER24 = "ping_filter24";
+  let FILTER_24H = false;
+  try { FILTER_24H = localStorage.getItem(LS_FILTER24) === "1"; } catch (e) {}
 
   // ============================================================
   // 유틸
   // ============================================================
   function itemKey(item) {
     return `${item["시설명"] || ""}::${item["원본 주소"] || ""}`;
+  }
+
+  function is24h(item) {
+    const h = String(item["영업시간"] || "").replace(/\s/g, "");
+    return h.includes("24시간");
   }
 
   async function loadData() {
@@ -350,7 +380,6 @@
     }
 
     if (mode === "route" && routeOrder) {
-      // 동선 순서대로 (선택된 것만 위로)
       const orderMap = new Map();
       routeOrder.forEach((k, i) => orderMap.set(k, i));
 
@@ -483,6 +512,7 @@
     const bar = document.getElementById("selectBar");
     const countEl = document.getElementById("selCount");
     const btn = document.getElementById("makeRoute");
+    const routeBtn = document.getElementById("routeSortBtn");
 
     const n = selected.size;
     countEl.textContent = n;
@@ -491,6 +521,7 @@
     else bar.classList.remove("show");
 
     btn.disabled = n < 2;
+    if (routeBtn) routeBtn.disabled = n < 2;
   }
 
   // ============================================================
@@ -499,11 +530,12 @@
   function render() {
     const tbody = document.getElementById("tbody");
     const summary = document.getElementById("summary");
-    const rawList = DATA[currentRegion] || [];
+    let rawList = DATA[currentRegion] || [];
+
+    if (FILTER_24H) rawList = rawList.filter(is24h);
 
     currentList = sortList(rawList, SORT_MODE);
 
-    // 동선 정렬 중이면 순번 맵 생성
     const orderMap = new Map();
     if (SORT_MODE === "route" && routeOrder) {
       routeOrder.forEach((k, i) => orderMap.set(k, i + 1));
@@ -512,13 +544,15 @@
     tbody.innerHTML = "";
 
     if (!currentList.length) {
-      summary.textContent = "";
-      tbody.innerHTML = `<tr><td colspan="5"><div class="empty">표시할 데이터가 없습니다.</div></td></tr>`;
+      summary.textContent = FILTER_24H ? `${currentRegion || ""} · 24시간 영업 0곳` : "";
+      const msg = FILTER_24H ? "24시간 영업하는 곳이 없습니다." : "표시할 데이터가 없습니다.";
+      tbody.innerHTML = `<tr><td colspan="5"><div class="empty">${msg}</div></td></tr>`;
       updateSelectBar();
       return;
     }
 
     let summaryText = `${currentRegion} · 총 ${currentList.length}곳`;
+    if (FILTER_24H) summaryText += " · 24시간만";
     if (SORT_MODE === "views") summaryText += " (조회수순)";
     if (SORT_MODE === "route") summaryText += " (동선순)";
     summary.textContent = summaryText;
@@ -588,7 +622,7 @@
       const tdHours = document.createElement("td");
       tdHours.className = "col-hours";
       tdHours.textContent = hours || "-";
-      if (hours === "24시간") {
+      if (is24h(item)) {
         tdHours.style.color = "#2f6feb";
         tdHours.style.fontWeight = "700";
       }
@@ -667,7 +701,6 @@
   // 동선 정렬 실행
   // ============================================================
   function makeRouteOrder() {
-    // 선택된 항목들 (좌표 있는 것만)
     const items = [];
     for (const list of Object.values(DATA)) {
       for (const item of list) {
@@ -690,7 +723,6 @@
       const ordered = planRoute(items, startPos);
       routeOrder = ordered.map(itemKey);
 
-      // 동선순 정렬 모드로 전환
       SORT_MODE = "route";
       document.querySelectorAll(".sort-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.sort === "route");
@@ -716,7 +748,6 @@
       showToast(`${ordered.length}곳 동선 정렬 완료 (총 약 ${totalDist.toFixed(1)} km)`);
     };
 
-    // 현재 위치 시도
     if (IS_MOBILE && navigator.geolocation) {
       showToast("현재 위치 확인 중...");
       navigator.geolocation.getCurrentPosition(
@@ -790,7 +821,6 @@
         if (!routeOrder) return;
         SORT_MODE = "route";
       } else {
-        // 기본순/조회수순으로 돌아가면 동선 정렬 해제
         SORT_MODE = mode;
         routeOrder = null;
       }
@@ -802,6 +832,18 @@
 
       render();
     });
+  });
+
+  // 24시간 필터
+  const filter24 = document.getElementById("filter24");
+  const filter24Label = document.getElementById("filter24Label");
+  filter24.checked = FILTER_24H;
+  filter24Label.classList.toggle("on", FILTER_24H);
+  filter24.addEventListener("change", () => {
+    FILTER_24H = filter24.checked;
+    filter24Label.classList.toggle("on", FILTER_24H);
+    try { localStorage.setItem(LS_FILTER24, FILTER_24H ? "1" : "0"); } catch (e) {}
+    render();
   });
 
   document.getElementById("makeRoute").addEventListener("click", makeRouteOrder);
@@ -818,16 +860,6 @@
     }
     render();
   });
-
-  // 동선 정렬 버튼 활성화 (선택 2개 이상)
-  const origUpdate = updateSelectBar;
-  updateSelectBar = function() {
-    origUpdate();
-    const routeBtn = document.getElementById("routeSortBtn");
-    if (routeBtn) {
-      routeBtn.disabled = selected.size < 2;
-    }
-  };
 
   loadData();
 </script>
