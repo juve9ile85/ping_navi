@@ -15,9 +15,8 @@
       --accent: #2f6feb;
       --accent-soft: #e8f0ff;
       --danger-soft: #fff1f0;
-      --up-soft: #e7f8ec;
-      --down-soft: #fff1f0;
       --down: #c0392b;
+      --tmap: #1f4ef5;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -42,6 +41,42 @@
       background: var(--bg);
     }
 
+    /* ===== 헤더 ===== */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+
+    .header-logo .logo-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--tmap);
+      display: inline-block;
+    }
+
+    .header-credit {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* ===== 탭 ===== */
     .tabs {
       position: sticky;
       top: 0;
@@ -120,11 +155,10 @@
 
     tbody tr:last-child td { border-bottom: none; }
 
-    .col-name { width: 26%; font-weight: 600; }
-    .col-addr { width: 30%; color: #374151; }
+    .col-name { width: 30%; font-weight: 600; }
+    .col-addr { width: 34%; color: #374151; }
     .col-hours { width: 18%; color: #374151; text-align: center; font-size: 12px; }
-    .col-navi { width: 12%; text-align: center; }
-    .col-note { width: 14%; text-align: center; }
+    .col-navi { width: 18%; text-align: center; }
 
     .cell-wrap {
       display: flex;
@@ -158,61 +192,27 @@
     .copy-btn svg { width: 12px; height: 12px; }
     .copy-btn.disabled { opacity: 0.35; pointer-events: none; }
 
-    .navi-btn {
+    /* ===== 티맵 버튼 ===== */
+    .tmap-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 4px;
       border: none;
-      background: #fee500;
-      color: #3c1e1e;
+      background: var(--tmap);
+      color: #ffffff;
       border-radius: 6px;
-      padding: 5px 6px;
+      padding: 6px 8px;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       text-decoration: none;
       white-space: nowrap;
       width: 100%;
-      max-width: 52px;
+      max-width: 64px;
     }
-    .navi-btn:active { filter: brightness(0.95); }
-    .navi-btn svg { width: 12px; height: 12px; }
-
-    .navi-stack {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .tmap-btn {
-      background: #1f4ef5;
-      color: #ffffff;
-    }
-
-    .note-btn {
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--muted);
-      border-radius: 6px;
-      padding: 5px 4px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .note-btn.on {
-      background: var(--danger-soft);
-      color: var(--down);
-      border-color: #f5c6c0;
-    }
-
-    tr.marked .col-name .cell-text,
-    tr.marked .col-addr .cell-text {
-      text-decoration: line-through;
-      color: #9ca3af;
-    }
+    .tmap-btn:active { filter: brightness(0.95); }
+    .tmap-btn svg { width: 12px; height: 12px; }
 
     .empty {
       text-align: center;
@@ -244,6 +244,17 @@
 </head>
 <body>
 <div class="app">
+
+  <!-- ===== 헤더 ===== -->
+  <header class="header">
+    <div class="header-logo">
+      <span class="logo-dot"></span>
+      임의진
+    </div>
+    <div class="header-credit">made by · 무료로 만듦</div>
+  </header>
+
+  <!-- ===== 탭 ===== -->
   <nav class="tabs" id="tabs"></nav>
 
   <main class="content">
@@ -255,7 +266,6 @@
         <th class="col-addr">주소</th>
         <th class="col-hours">영업시간</th>
         <th class="col-navi">길찾기</th>
-        <th class="col-note">비고</th>
       </tr>
       </thead>
       <tbody id="tbody"></tbody>
@@ -265,38 +275,11 @@
 
 <div class="toast" id="toast">복사됨</div>
 
-<!-- Kakao JavaScript SDK 2.8.5 -->
-<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js" crossorigin="anonymous"></script>
 <script>
-  // 카카오디벨로퍼스 JavaScript 키
-  const KAKAO_JAVASCRIPT_KEY = "fcd100899d06ae17fabdc99cc92a62a5";
-
-  // SDK 초기화
-  if (window.Kakao && !Kakao.isInitialized()) {
-    Kakao.init(KAKAO_JAVASCRIPT_KEY);
-  }
-
   const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-  const LS_MARKED = "jjimjilbang_marks_v2";
-
-  function loadSet(key) {
-    try {
-      const raw = localStorage.getItem(key);
-      return new Set(raw ? JSON.parse(raw) : []);
-    } catch (e) { return new Set(); }
-  }
-  function saveSet(key, set) {
-    try { localStorage.setItem(key, JSON.stringify([...set])); } catch (e) {}
-  }
 
   let currentRegion = null;
   let DATA = {};
-  const marked = loadSet(LS_MARKED);
-
-  function itemKey(region, item) {
-    return `${region}::${item["시설명"]}::${item["원본 주소"] || ""}`;
-  }
 
   async function loadData() {
     try {
@@ -361,89 +344,38 @@
   }
 
   /**
-   * 카카오내비 버튼
-   * - 모바일 + 좌표 있음: 공식 Kakao.Navi.start() 호출
-   * - PC 또는 좌표 없음: 카카오맵 검색 페이지로 이동
-   * - 비공식 kakaonavi://, kakaomap:// 스킴은 사용하지 않음
-   */
-  function createNaviBtn(item) {
-    const name = item["시설명"] || "목적지";
-    const addr = item["원본 주소"] || "";
-
-    const lat = Number.parseFloat(item["위도"]);
-    const lng = Number.parseFloat(item["경도"]);
-    const hasCoord = Number.isFinite(lat) && Number.isFinite(lng);
-
-    const query = (name + " " + addr).trim();
-    const webUrl = `https://map.kakao.com/?q=${encodeURIComponent(query)}`;
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "navi-btn";
-    btn.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12 2C7.6 2 4 5.1 4 8.9c0 2.4 1.6 4.5 4 5.9l-1 3.4c-.1.5.4.9.9.7l4.1-2.2c.1 0 .2 0 .3 0 4.4 0 8-3.1 8-6.9S16.4 2 12 2z"/>
-      </svg>
-      내비
-    `;
-
-    btn.addEventListener("click", () => {
-      // PC에서는 카카오맵 검색으로 연결
-      if (!IS_MOBILE) {
-        window.open(webUrl, "_blank", "noopener,noreferrer");
-        return;
-      }
-
-      // 좌표가 없으면 카카오내비 길 안내를 실행할 수 없음
-      if (!hasCoord) {
-        window.open(webUrl, "_blank", "noopener,noreferrer");
-        showToast("좌표가 없어 카카오맵 검색으로 연결합니다");
-        return;
-      }
-
-      // SDK 또는 초기화 실패 시 카카오맵 웹으로 폴백
-      if (!window.Kakao || !Kakao.isInitialized() || !Kakao.Navi) {
-        window.open(webUrl, "_blank", "noopener,noreferrer");
-        showToast("카카오내비 연결을 사용할 수 없어 카카오맵으로 이동합니다");
-        return;
-      }
-
-      try {
-        // 공식 카카오내비 JavaScript SDK
-        Kakao.Navi.start({
-          name: name,
-          x: lng,       // 경도
-          y: lat,       // 위도
-          coordType: "wgs84"
-        });
-      } catch (error) {
-        console.error("카카오내비 실행 오류:", error);
-        window.open(webUrl, "_blank", "noopener,noreferrer");
-        showToast("카카오내비 실행에 실패해 카카오맵으로 연결합니다");
-      }
-    });
-
-    return btn;
-  }
-
-  /**
    * 티맵 버튼 (모바일 + 좌표 있을 때만 표시)
+   * - tmap:// 스킴으로 앱 길안내
+   * - 1.5초 안에 앱이 안 열리면 스토어로 폴백
    */
   function createTmapBtn(item) {
     const name = item["시설명"] || item["원본 주소"] || "목적지";
     const lat = parseFloat(item["위도"]);
     const lng = parseFloat(item["경도"]);
-    if (isNaN(lat) || isNaN(lng) || !IS_MOBILE) return null;
+
+    // 좌표 없거나 PC면 버튼 자체를 만들지 않음 (→ "-" 표시)
+    if (isNaN(lat) || isNaN(lng) || !IS_MOBILE) {
+      const span = document.createElement("span");
+      span.className = "cell-text muted";
+      span.textContent = "-";
+      return span;
+    }
 
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "navi-btn tmap-btn";
-    btn.textContent = "티맵";
+    btn.className = "tmap-btn";
+    btn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2C7.6 2 4 5.1 4 8.9c0 2.4 1.6 4.5 4 5.9l-1 3.4c-.1.5.4.9.9.7l4.1-2.2c.1 0 .2 0 .3 0 4.4 0 8-3.1 8-6.9S16.4 2 12 2z"/>
+      </svg>
+      티맵
+    `;
 
     btn.addEventListener("click", () => {
       const scheme =
         `tmap://route?rGoName=${encodeURIComponent(name)}` +
         `&rGoX=${lng}&rGoY=${lat}`;
+
       const store = /iPhone|iPad|iPod/i.test(navigator.userAgent)
         ? "https://apps.apple.com/kr/app/id431589174"
         : "https://play.google.com/store/apps/details?id=com.skt.tmap.ku";
@@ -451,6 +383,7 @@
       const fallback = setTimeout(() => {
         if (!document.hidden) location.href = store;
       }, 1500);
+
       const onHide = () => {
         if (document.hidden) {
           clearTimeout(fallback);
@@ -474,7 +407,7 @@
 
     if (!list.length) {
       summary.textContent = "";
-      tbody.innerHTML = `<tr><td colspan="5"><div class="empty">표시할 데이터가 없습니다.</div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="4"><div class="empty">표시할 데이터가 없습니다.</div></td></tr>`;
       return;
     }
 
@@ -485,12 +418,10 @@
       const name = item["시설명"] || "-";
       const addr = item["원본 주소"] || "";
       const hours = item["영업시간"] || "";
-      const key = itemKey(currentRegion, item);
 
       const tr = document.createElement("tr");
-      tr.dataset.key = key;
-      if (marked.has(key)) tr.classList.add("marked");
 
+      // 상호
       const tdName = document.createElement("td");
       tdName.className = "col-name";
       const nameWrap = document.createElement("div");
@@ -502,6 +433,7 @@
       nameWrap.appendChild(createCopyBtn(name, "상호가"));
       tdName.appendChild(nameWrap);
 
+      // 주소
       const tdAddr = document.createElement("td");
       tdAddr.className = "col-addr";
       const addrWrap = document.createElement("div");
@@ -513,6 +445,7 @@
       addrWrap.appendChild(createCopyBtn(addr, "주소가"));
       tdAddr.appendChild(addrWrap);
 
+      // 영업시간
       const tdHours = document.createElement("td");
       tdHours.className = "col-hours";
       tdHours.textContent = hours || "-";
@@ -521,45 +454,15 @@
         tdHours.style.fontWeight = "700";
       }
 
+      // 티맵
       const tdNavi = document.createElement("td");
       tdNavi.className = "col-navi";
-      const naviStack = document.createElement("div");
-      naviStack.className = "navi-stack";
-      naviStack.appendChild(createNaviBtn(item));
-      const tmapBtn = createTmapBtn(item);
-      if (tmapBtn) naviStack.appendChild(tmapBtn);
-      tdNavi.appendChild(naviStack);
-
-      const tdNote = document.createElement("td");
-      tdNote.className = "col-note";
-      const noteBtn = document.createElement("button");
-      noteBtn.className = "note-btn";
-      noteBtn.type = "button";
-      const isMarked = marked.has(key);
-      noteBtn.textContent = isMarked ? "표시" : "비고";
-      if (isMarked) noteBtn.classList.add("on");
-
-      noteBtn.addEventListener("click", () => {
-        if (marked.has(key)) {
-          marked.delete(key);
-          tr.classList.remove("marked");
-          noteBtn.classList.remove("on");
-          noteBtn.textContent = "비고";
-        } else {
-          marked.add(key);
-          tr.classList.add("marked");
-          noteBtn.classList.add("on");
-          noteBtn.textContent = "표시";
-        }
-        saveSet(LS_MARKED, marked);
-      });
-      tdNote.appendChild(noteBtn);
+      tdNavi.appendChild(createTmapBtn(item));
 
       tr.appendChild(tdName);
       tr.appendChild(tdAddr);
       tr.appendChild(tdHours);
       tr.appendChild(tdNavi);
-      tr.appendChild(tdNote);
       frag.appendChild(tr);
     });
 
