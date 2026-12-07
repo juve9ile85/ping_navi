@@ -151,7 +151,40 @@
     .col-order { width: 22px; text-align: center; }
     .col-name  { width: 24%; font-weight: 600; }
     .col-addr  { width: 30%; color: #374151; }
-    .col-hours { width: 16%; color: #374151; text-align: center; font-size: 12px; }
+    .col-visit { width: 16%; text-align: center; }
+
+    /* 상호 아래 영업시간 / 조회수 */
+    .hours-line {
+      font-size: 11px; font-weight: 500;
+      color: #374151; margin-top: 2px;
+    }
+    .hours-line.is24 { color: var(--accent); font-weight: 700; }
+    .views-line { font-size: 10px; color: #9ca3af; margin-top: 2px; font-weight: 400; }
+
+    /* 방문 버튼 */
+    .visit-btn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 6px 6px;
+      font-size: 11px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .visit-btn.on {
+      background: #fff1f0;
+      color: #c0392b;
+      border-color: #f5c6c0;
+    }
+
+    /* 방문 처리된 행: 좌측 값 취소선 */
+    tr.visited .col-name .cell-text,
+    tr.visited .col-name .hours-line,
+    tr.visited .col-name .views-line,
+    tr.visited .col-addr .cell-text {
+      text-decoration: line-through;
+      color: #9ca3af;
+    }
     .col-navi  { width: 18%; text-align: center; }
 
     .route-badge {
@@ -290,7 +323,7 @@
         <th class="col-check"></th>
         <th class="col-name">상호</th>
         <th class="col-addr">주소</th>
-        <th class="col-hours">영업시간</th>
+        <th class="col-visit">방문</th>
         <th class="col-navi">길찾기</th>
       </tr>
       </thead>
@@ -324,6 +357,18 @@
   const LS_FILTER24 = "ping_filter24";
   let FILTER_24H = false;
   try { FILTER_24H = localStorage.getItem(LS_FILTER24) === "1"; } catch (e) {}
+
+  // 방문 표시 (폰에 저장)
+  const LS_VISITED = "ping_visited_v1";
+  const visited = (() => {
+    try {
+      const raw = localStorage.getItem(LS_VISITED);
+      return new Set(raw ? JSON.parse(raw) : []);
+    } catch (e) { return new Set(); }
+  })();
+  function saveVisited() {
+    try { localStorage.setItem(LS_VISITED, JSON.stringify([...visited])); } catch (e) {}
+  }
 
   // ============================================================
   // 유틸
@@ -570,6 +615,7 @@
       const tr = document.createElement("tr");
       if (selected.has(key)) tr.classList.add("selected");
       if (orderNum) tr.classList.add("route-item");
+      if (visited.has(key)) tr.classList.add("visited");
 
       // 체크박스 (또는 순번)
       const tdCheck = document.createElement("td");
@@ -594,11 +640,16 @@
       spanName.className = "cell-text";
       spanName.textContent = name;
       nameTextWrap.appendChild(spanName);
+
+      // 영업시간 (상호 아래)
+      const hoursEl = document.createElement("div");
+      hoursEl.className = "hours-line" + (is24h(item) ? " is24" : "");
+      hoursEl.textContent = hours || "영업시간 정보 없음";
+      nameTextWrap.appendChild(hoursEl);
+
       if (views > 0) {
         const viewsEl = document.createElement("div");
-        viewsEl.style.fontSize = "10px";
-        viewsEl.style.color = "#9ca3af";
-        viewsEl.style.marginTop = "2px";
+        viewsEl.className = "views-line";
         viewsEl.textContent = `조회 ${views.toLocaleString()}`;
         nameTextWrap.appendChild(viewsEl);
       }
@@ -618,14 +669,26 @@
       addrWrap.appendChild(createCopyBtn(addr, "주소가"));
       tdAddr.appendChild(addrWrap);
 
-      // 영업시간
-      const tdHours = document.createElement("td");
-      tdHours.className = "col-hours";
-      tdHours.textContent = hours || "-";
-      if (is24h(item)) {
-        tdHours.style.color = "#2f6feb";
-        tdHours.style.fontWeight = "700";
-      }
+      // 방문
+      const tdVisit = document.createElement("td");
+      tdVisit.className = "col-visit";
+      const visitBtn = document.createElement("button");
+      visitBtn.type = "button";
+      visitBtn.className = "visit-btn";
+      const setVisitUI = (on) => {
+        tr.classList.toggle("visited", on);
+        visitBtn.classList.toggle("on", on);
+        visitBtn.textContent = on ? "방문완료" : "방문";
+      };
+      setVisitUI(visited.has(key));
+      visitBtn.addEventListener("click", () => {
+        const on = !visited.has(key);
+        if (on) visited.add(key);
+        else visited.delete(key);
+        saveVisited();
+        setVisitUI(on);
+      });
+      tdVisit.appendChild(visitBtn);
 
       // 티맵
       const tdNavi = document.createElement("td");
@@ -635,7 +698,7 @@
       tr.appendChild(tdCheck);
       tr.appendChild(tdName);
       tr.appendChild(tdAddr);
-      tr.appendChild(tdHours);
+      tr.appendChild(tdVisit);
       tr.appendChild(tdNavi);
       frag.appendChild(tr);
     });
