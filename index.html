@@ -52,19 +52,13 @@
     .header-logo {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: -0.3px;
-      color: var(--text);
+      height: 28px;
     }
 
-    .header-logo .logo-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--tmap);
-      display: inline-block;
+    .header-logo img {
+      height: 100%;
+      width: auto;
+      display: block;
     }
 
     .header-credit {
@@ -248,8 +242,7 @@
   <!-- ===== 헤더 ===== -->
   <header class="header">
     <div class="header-logo">
-      <span class="logo-dot"></span>
-      임의진
+      <img src="logo.svg" alt="PING" />
     </div>
     <div class="header-credit">made by · 무료로 만듦</div>
   </header>
@@ -345,16 +338,15 @@
 
   /**
    * 티맵 버튼 (모바일 + 좌표 있을 때만 표시)
-   * - tmap:// 스킴으로 앱 길안내
-   * - 브라우저가 "앱 전환 허용" 확인창을 띄움 (웹에서 제어 불가)
-   * - 1.5초 안에 앱이 안 열리면 스토어로 폴백
+   * - <a href="tmap://..."> 직접 링크로 확인창 최소화
+   * - preventDefault() 안 함 → 브라우저가 직접 스킴 실행
+   * - 앱 없으면 1.5초 후 스토어로 폴백
    */
   function createTmapBtn(item) {
     const name = item["시설명"] || item["원본 주소"] || "목적지";
     const lat = parseFloat(item["위도"]);
     const lng = parseFloat(item["경도"]);
 
-    // 좌표 없거나 PC면 버튼 자체를 만들지 않음 (→ "-" 표시)
     if (isNaN(lat) || isNaN(lng) || !IS_MOBILE) {
       const span = document.createElement("span");
       span.className = "cell-text muted";
@@ -362,10 +354,15 @@
       return span;
     }
 
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "tmap-btn";
-    btn.innerHTML = `
+    const scheme =
+      `tmap://route?rGoName=${encodeURIComponent(name)}` +
+      `&rGoX=${lng}&rGoY=${lat}`;
+
+    // ★ button 대신 <a href> 직접 스킴
+    const a = document.createElement("a");
+    a.className = "tmap-btn";
+    a.href = scheme;
+    a.innerHTML = `
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M6 9h12M12 9v9" stroke="#ffffff" stroke-width="2.4"
               stroke-linecap="round" stroke-linejoin="round"/>
@@ -373,37 +370,25 @@
       티맵
     `;
 
-    btn.addEventListener("click", () => {
-      const scheme =
-        `tmap://route?rGoName=${encodeURIComponent(name)}` +
-        `&rGoX=${lng}&rGoY=${lat}`;
-
+    a.addEventListener("click", () => {
       const store = /iPhone|iPad|iPod/i.test(navigator.userAgent)
         ? "https://apps.apple.com/kr/app/id431589174"
         : "https://play.google.com/store/apps/details?id=com.skt.tmap.ku";
 
-      // 안내 토스트 (확인창 전에 사용자에게 알림)
-      showToast("티맵 앱으로 이동합니다. '허용'을 눌러주세요");
+      const fallback = setTimeout(() => {
+        if (!document.hidden) location.href = store;
+      }, 1500);
 
-      // 0.4초 뒤 스킴 실행 (토스트를 볼 시간)
-      setTimeout(() => {
-        const fallback = setTimeout(() => {
-          if (!document.hidden) location.href = store;
-        }, 1500);
-
-        const onHide = () => {
-          if (document.hidden) {
-            clearTimeout(fallback);
-            document.removeEventListener("visibilitychange", onHide);
-          }
-        };
-        document.addEventListener("visibilitychange", onHide);
-
-        location.href = scheme;
-      }, 400);
+      const onHide = () => {
+        if (document.hidden) {
+          clearTimeout(fallback);
+          document.removeEventListener("visibilitychange", onHide);
+        }
+      };
+      document.addEventListener("visibilitychange", onHide);
     });
 
-    return btn;
+    return a;
   }
 
   function render() {
