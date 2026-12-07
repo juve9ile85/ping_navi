@@ -180,6 +180,19 @@
     .navi-btn:active { filter: brightness(0.95); }
     .navi-btn svg { width: 12px; height: 12px; }
 
+    .navi-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .navi-stack .navi-btn { width: 100%; max-width: 52px; }
+
+    .tmap-btn {
+      background: #1f4ef5;
+      color: #ffffff;
+    }
+
     .note-btn {
       border: 1px solid var(--line);
       background: var(--card);
@@ -418,6 +431,48 @@
     return link;
   }
 
+  /**
+   * 티맵 버튼
+   * - 모바일 + 좌표 있음 → tmap:// 스킴으로 티맵 앱 길안내
+   *   (1.5초 안에 앱이 안 열리면 스토어로 이동)
+   * - 좌표 없거나 PC → 버튼 숨김
+   */
+  function createTmapBtn(item) {
+    const name = item["시설명"] || item["원본 주소"] || "목적지";
+    const lat = parseFloat(item["위도"]);
+    const lng = parseFloat(item["경도"]);
+    if (isNaN(lat) || isNaN(lng) || !IS_MOBILE) return null;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "navi-btn tmap-btn";
+    btn.textContent = "티맵";
+
+    btn.addEventListener("click", () => {
+      const scheme =
+        `tmap://route?rGoName=${encodeURIComponent(name)}` +
+        `&rGoX=${lng}&rGoY=${lat}`;
+      const store = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+        ? "https://apps.apple.com/kr/app/id431589174"
+        : "https://play.google.com/store/apps/details?id=com.skt.tmap.ku";
+
+      const fallback = setTimeout(() => {
+        if (!document.hidden) location.href = store;
+      }, 1500);
+      const onHide = () => {
+        if (document.hidden) {
+          clearTimeout(fallback);
+          document.removeEventListener("visibilitychange", onHide);
+        }
+      };
+      document.addEventListener("visibilitychange", onHide);
+
+      location.href = scheme;
+    });
+
+    return btn;
+  }
+
   function render() {
     const tbody = document.getElementById("tbody");
     const summary = document.getElementById("summary");
@@ -476,7 +531,12 @@
 
       const tdNavi = document.createElement("td");
       tdNavi.className = "col-navi";
-      tdNavi.appendChild(createNaviBtn(item));
+      const naviStack = document.createElement("div");
+      naviStack.className = "navi-stack";
+      naviStack.appendChild(createNaviBtn(item));
+      const tmapBtn = createTmapBtn(item);
+      if (tmapBtn) naviStack.appendChild(tmapBtn);
+      tdNavi.appendChild(naviStack);
 
       const tdNote = document.createElement("td");
       tdNote.className = "col-note";
