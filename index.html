@@ -1,1323 +1,970 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PING</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0F172A" />
+<title>PING_NAVI</title>
+<style>
+  :root {
+    --navy: #0F172A; --blue: #2563EB; --blue-soft: #EFF6FF;
+    --gray-50: #F8FAFC; --gray-100: #F1F5F9; --gray-200: #E2E8F0;
+    --gray-300: #CBD5E1; --gray-400: #94A3B8; --gray-500: #64748B;
+    --gray-600: #475569; --gray-700: #334155;
+    --green: #16A34A; --green-soft: #DCFCE7;
+    --red: #DC2626; --red-soft: #FEE2E2;
+    --amber: #F59E0B; --amber-soft: #FEF3C7;
+    --purple: #6D28D9; --purple-soft: #EDE9FE;
+    --tmap-blue: #2A5BAA;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; background:var(--gray-100); color:var(--navy); -webkit-font-smoothing:antialiased; overscroll-behavior-y:contain; }
+  #root { min-height: 100vh; }
+  .app-shell { max-width:480px; margin:0 auto; min-height:100vh; background:#fff; display:flex; flex-direction:column; position:relative; box-shadow:0 0 24px rgba(15,23,42,0.06); padding-bottom:90px; }
+  @media (min-width:481px){ body{background:var(--gray-200);} }
 
-  <style>
-    :root {
-      --bg: #f7f7f9;
-      --card: #ffffff;
-      --line: #e5e7eb;
-      --text: #1f2328;
-      --muted: #6b7280;
-      --accent: #2f6feb;
-      --accent-soft: #e8f0ff;
-      --tmap: #1f4ef5;
-      --route: #10b981;
-    }
+  .app-header { position:sticky; top:0; z-index:30; background:var(--navy); color:#fff; padding: calc(env(safe-area-inset-top,0px) + 14px) 16px 14px; }
+  .app-header-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .app-title { font-size:20px; font-weight:800; letter-spacing:0.5px; }
+  .app-subtitle { font-size:11px; color:rgba(255,255,255,0.55); margin-top:2px; }
+  .header-actions { display:flex; gap:8px; }
+  .icon-btn { display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.14); color:#fff; width:38px; height:38px; border-radius:10px; cursor:pointer; transition:background 0.15s; padding:0; }
+  .icon-btn:active { background:rgba(255,255,255,0.24); }
+  .icon-btn.loading { opacity:0.6; pointer-events:none; }
+  .loc-pill { display:flex; align-items:center; gap:6px; background:rgba(37,99,235,0.18); border:1px solid rgba(59,130,246,0.5); color:#BFDBFE; font-size:11px; padding:6px 10px; border-radius:999px; margin-top:10px; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .loc-pill.err { background:rgba(220,38,38,0.18); border-color:rgba(248,113,113,0.5); color:#FECACA; }
+  .loc-dot { width:6px; height:6px; border-radius:50%; background:#4ADE80; flex-shrink:0; }
+  .loc-dot.err { background:#F87171; }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  .region-tabs { display:flex; gap:8px; overflow-x:auto; padding:12px 16px; background:#fff; border-bottom:1px solid var(--gray-200); scrollbar-width:none; }
+  .region-tabs::-webkit-scrollbar { display:none; }
+  .region-tab { flex-shrink:0; padding:8px 16px; border-radius:999px; background:var(--gray-100); border:1px solid transparent; color:var(--gray-600); font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; transition:all 0.15s; }
+  .region-tab.active { background:var(--navy); color:#fff; border-color:var(--navy); }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
-        "Malgun Gothic", "Noto Sans KR", Roboto, sans-serif;
-      font-size: 15px;
-      line-height: 1.45;
-    }
+  .sigungu-bar { display:flex; gap:6px; overflow-x:auto; padding:10px 16px; background:var(--gray-50); border-bottom:1px solid var(--gray-200); scrollbar-width:none; }
+  .sigungu-bar::-webkit-scrollbar { display:none; }
+  .sigungu-chip { flex-shrink:0; padding:6px 12px; border-radius:999px; background:#fff; border:1px solid var(--gray-200); color:var(--gray-500); font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; transition:all 0.15s; }
+  .sigungu-chip.active { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .sigungu-chip .cnt { opacity:0.65; margin-left:4px; font-weight:500; }
 
-    .app {
-      max-width: 480px;
-      margin: 0 auto;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg);
-    }
+  .sort-bar { display:flex; align-items:center; gap:6px; padding:10px 16px; background:#fff; border-bottom:1px solid var(--gray-200); }
+  .sort-btn { flex:1; padding:8px 6px; border-radius:8px; background:transparent; border:1px solid var(--gray-200); color:var(--gray-600); font-size:12px; font-weight:600; cursor:pointer; transition:all 0.15s; }
+  .sort-btn.active { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .filter-btn { flex-shrink:0; padding:8px 10px; border-radius:8px; background:#fff; border:1px solid var(--gray-200); color:var(--gray-600); font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:4px; transition:all 0.15s; }
+  .filter-btn.active { background:var(--green-soft); color:var(--green); border-color:var(--green); }
 
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      padding: 12px 16px;
-      background: var(--card);
-      border-bottom: 1px solid var(--line);
-    }
+  .stats-row { display:flex; gap:8px; padding:10px 16px; background:var(--gray-50); border-bottom:1px solid var(--gray-200); }
+  .stat-chip { flex:1; text-align:center; font-size:11px; color:var(--gray-500); padding:6px 4px; background:#fff; border:1px solid var(--gray-200); border-radius:8px; }
+  .stat-chip b { display:block; font-size:15px; color:var(--navy); margin-bottom:1px; font-weight:800; }
 
-    .header-logo {
-      display: flex;
-      align-items: center;
-      height: 64px;
-    }
+  .content { flex:1; padding:12px 16px 20px; background:var(--gray-50); }
+  .empty { text-align:center; padding:60px 20px; color:var(--gray-400); font-size:13px; }
+  .empty b { display:block; color:var(--gray-600); margin-bottom:6px; font-size:15px; }
 
-    .header-logo img {
-      height: 100%;
-      width: auto;
-      max-width: 280px;
-      object-fit: contain;
-      display: block;
-    }
+  .store-card { background:#fff; border:1px solid var(--gray-200); border-radius:14px; padding:14px; margin-bottom:10px; transition:border-color 0.15s, box-shadow 0.15s; }
+  .store-card.selected { border-color:var(--blue); box-shadow:0 0 0 2px rgba(37,99,235,0.12); }
+  .store-card.visited { background:var(--gray-50); }
+  .store-card.visited .store-name { color:var(--gray-400); text-decoration:line-through; }
+  .store-main { display:flex; align-items:flex-start; gap:10px; }
+  .store-info { flex:1; min-width:0; }
+  .store-name { font-size:15px; font-weight:700; color:var(--navy); margin:0 0 4px; line-height:1.35; word-break:keep-all; }
+  .store-addr { font-size:12px; color:var(--gray-500); line-height:1.4; margin-bottom:6px; word-break:keep-all; }
+  .store-tags { display:flex; flex-wrap:wrap; gap:5px; }
+  .tag { font-size:10px; font-weight:600; padding:3px 8px; border-radius:6px; background:var(--gray-100); color:var(--gray-600); }
+  .tag.open24 { background:var(--green-soft); color:var(--green); }
+  .tag.view { background:var(--amber-soft); color:#B45309; }
+  .tag.type { background:var(--purple-soft); color:var(--purple); }
+  .tag.sigungu { background:#E0F2FE; color:#0369A1; }
+  .tag.progress { background:#FEF3C7; color:#B45309; }
 
-    .tabs {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      display: flex;
-      background: var(--card);
-      border-bottom: 1px solid var(--line);
-      padding: 6px 8px;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
+  .check-group { display:flex; flex-direction:column; gap:6px; flex-shrink:0; }
+  .check-btn { width:34px; height:34px; border-radius:8px; border:1.5px solid var(--gray-300); background:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.15s; color:transparent; padding:0; }
+  .check-btn:active { transform:scale(0.94); }
+  .check-btn.select.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .check-btn.visit.on { background:var(--green); border-color:var(--green); color:#fff; }
 
-    .tabs::-webkit-scrollbar { display: none; }
+  .tmap-btn { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; margin-top:12px; padding:9px; border-radius:8px; background:#fff; border:1px solid var(--gray-300); color:var(--tmap-blue); font-size:13px; font-weight:700; cursor:pointer; transition:all 0.15s; }
+  .tmap-btn:active { background:var(--gray-100); }
 
-    .tab {
-      flex: 0 0 auto;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 15px;
-      font-weight: 600;
-      padding: 10px 14px;
-      border-radius: 10px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
+  .route-panel { background:var(--blue-soft); border:1px solid #BFDBFE; border-radius:14px; padding:14px; margin-bottom:12px; }
+  .route-head { margin-bottom:10px; }
+  .route-title { font-size:14px; font-weight:800; color:var(--blue); }
+  .route-meta { font-size:11px; color:var(--gray-600); margin-top:2px; }
+  .route-actions { display:flex; gap:6px; margin-bottom:10px; }
+  .route-action-btn { flex:1; padding:8px; border-radius:8px; background:#fff; border:1px solid var(--gray-300); color:var(--gray-700); font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; }
+  .route-action-btn:active { background:var(--gray-100); }
+  .route-action-btn.save { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .route-action-btn.save:active { background:#1D4ED8; }
+  .route-start-tmap { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; margin-bottom:12px; padding:11px; border-radius:10px; background:#fff; border:1px solid var(--gray-300); color:var(--tmap-blue); font-size:13px; font-weight:700; cursor:pointer; }
+  .route-start-tmap:active { background:var(--gray-100); }
+  .route-list { display:flex; flex-direction:column; gap:6px; }
+  .route-stop { display:flex; align-items:center; gap:10px; background:#fff; border-radius:10px; padding:10px 12px; border:1px solid #DBEAFE; }
+  .route-num { flex-shrink:0; width:24px; height:24px; border-radius:50%; background:var(--blue); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; }
+  .route-num.done { background:var(--green); }
+  .route-stop-info { flex:1; min-width:0; }
+  .route-stop-name { font-size:13px; font-weight:700; color:var(--navy); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .route-stop.done .route-stop-name { color:var(--gray-400); text-decoration:line-through; }
+  .route-stop-dist { font-size:11px; color:var(--gray-500); margin-top:2px; }
+  .route-stop .mini-check { width:26px; height:26px; border-radius:6px; border:1.5px solid var(--gray-300); background:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; color:transparent; padding:0; }
+  .route-stop .mini-check.on { background:var(--green); border-color:var(--green); color:#fff; }
+  .route-missing { background:var(--amber-soft); border:1px solid #FDE68A; border-radius:10px; padding:10px 12px; font-size:12px; color:#92400E; margin-top:10px; line-height:1.4; }
+  .route-error { background:var(--red-soft); border:1px solid #FECACA; border-radius:10px; padding:10px 12px; font-size:12px; color:var(--red); margin-bottom:12px; line-height:1.4; }
+  .route-progress-bar { height:6px; background:#DBEAFE; border-radius:3px; overflow:hidden; margin:8px 0; }
+  .route-progress-bar > div { height:100%; background:var(--green); border-radius:3px; transition:width 0.3s; }
 
-    .tab.active {
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
+  .bottom-bar { position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:100%; max-width:480px; background:#fff; border-top:1px solid var(--gray-200); padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 12px); display:flex; gap:8px; z-index:40; box-shadow:0 -4px 12px rgba(15,23,42,0.06); }
+  .btn { flex:1; padding:14px; border-radius:12px; border:none; font-size:14px; font-weight:700; cursor:pointer; transition:all 0.15s; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn:active { transform:scale(0.98); }
+  .btn:disabled { opacity:0.5; cursor:not-allowed; }
+  .btn-secondary { background:var(--gray-100); color:var(--gray-700); border:1px solid var(--gray-200); }
+  .btn-primary { background:var(--blue); color:#fff; }
+  .btn-icon { flex:0 0 52px; padding:14px; border-radius:12px; }
 
-    .sort-bar {
-      display: flex;
-      gap: 6px;
-      padding: 8px 8px 0;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+  .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); max-width:90%; background:rgba(15,23,42,0.94); color:#fff; padding:11px 18px; border-radius:999px; font-size:13px; font-weight:600; z-index:100; box-shadow:0 8px 24px rgba(0,0,0,0.2); text-align:center; }
+  .toast.err { background:rgba(185,28,28,0.96); }
+  .toast.ok { background:rgba(22,163,74,0.96); }
 
-    .sort-btn {
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--muted);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
+  /* 모달 */
+  .modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:50; display:flex; align-items:flex-end; justify-content:center; animation:fadeIn 0.18s ease-out; }
+  .modal-sheet { width:100%; max-width:480px; max-height:85vh; background:#fff; border-radius:20px 20px 0 0; display:flex; flex-direction:column; animation:slideUp 0.25s ease-out; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+  .modal-head { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--gray-200); flex-shrink:0; }
+  .modal-title { font-size:16px; font-weight:800; }
+  .modal-close { width:32px; height:32px; border-radius:8px; background:var(--gray-100); border:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-size:18px; color:var(--gray-600); }
+  .modal-close:active { background:var(--gray-200); }
+  .modal-body { flex:1; overflow-y:auto; padding:16px 20px; }
 
-    .sort-btn.active {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-color: var(--accent);
-    }
+  .saved-item { background:#fff; border:1px solid var(--gray-200); border-radius:12px; padding:14px; margin-bottom:10px; }
+  .saved-item.active { border-color:var(--blue); box-shadow:0 0 0 2px rgba(37,99,235,0.12); }
+  .saved-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px; }
+  .saved-name { font-size:14px; font-weight:800; color:var(--navy); word-break:keep-all; }
+  .saved-date { font-size:11px; color:var(--gray-400); margin-top:2px; }
+  .saved-actions { display:flex; gap:6px; flex-shrink:0; }
+  .saved-actions button { width:32px; height:32px; border-radius:8px; border:1px solid var(--gray-200); background:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; color:var(--gray-600); padding:0; }
+  .saved-actions button:active { background:var(--gray-100); }
+  .saved-actions button.danger { color:var(--red); border-color:#FECACA; }
+  .saved-actions button.load { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .saved-meta { font-size:12px; color:var(--gray-500); margin-bottom:8px; }
+  .saved-stops { font-size:11px; color:var(--gray-600); line-height:1.6; background:var(--gray-50); border-radius:8px; padding:8px 10px; }
+  .saved-stops b { color:var(--gray-700); }
+  .saved-progress { font-size:11px; color:var(--green); font-weight:700; margin-top:6px; }
 
-    .sort-btn.route-active {
-      background: #e7f8ec;
-      color: var(--route);
-      border-color: var(--route);
-    }
+  .loading { text-align:center; padding:60px 20px; color:var(--gray-400); font-size:13px; }
+  .big-spinner { width:32px; height:32px; border:3px solid var(--gray-200); border-top-color:var(--blue); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 12px; }
+  .spinner { width:14px; height:14px; border:2px solid rgba(255,255,255,0.35); border-top-color:#fff; border-radius:50%; animation:spin 0.7s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
 
-    .sort-btn:disabled {
-      opacity: 0.4;
-      pointer-events: none;
-    }
-
-    .filter-24 {
-      margin-left: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      user-select: none;
-      white-space: nowrap;
-      padding: 6px 2px;
-    }
-
-    .filter-24 input {
-      width: 16px;
-      height: 16px;
-      margin: 0;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    .filter-24.on { color: var(--accent); }
-
-    .content {
-      flex: 1;
-      padding: 12px 8px 100px;
-      overflow-x: hidden;
-    }
-
-    .summary {
-      font-size: 13px;
-      color: var(--muted);
-      margin: 2px 4px 10px;
-    }
-
-    table {
-      width: 100%;
-      table-layout: fixed;
-      border-collapse: collapse;
-      background: var(--card);
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-    }
-
-    thead th {
-      text-align: left;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      background: #fafafa;
-      padding: 10px 4px;
-      border-bottom: 1px solid var(--line);
-      white-space: nowrap;
-    }
-
-    tbody td {
-      padding: 10px 4px;
-      border-bottom: 1px solid var(--line);
-      vertical-align: top;
-      font-size: 13px;
-      word-break: break-all;
-      overflow-wrap: anywhere;
-    }
-
-    tbody tr:last-child td { border-bottom: none; }
-    tbody tr.selected { background: var(--accent-soft); }
-    tbody tr.route-item { background: #f0fdf4; }
-
-    .col-check { width: 8%; text-align: center; }
-    .col-name { width: 24%; font-weight: 600; }
-    .col-addr { width: 30%; color: #374151; }
-    .col-visit { width: 16%; text-align: center; }
-    .col-navi { width: 18%; text-align: center; }
-
-    .hours-line {
-      font-size: 11px;
-      font-weight: 500;
-      color: #374151;
-      margin-top: 2px;
-    }
-
-    .hours-line.is24 {
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    .views-line {
-      font-size: 10px;
-      color: #9ca3af;
-      margin-top: 2px;
-      font-weight: 400;
-    }
-
-    .visit-btn {
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--muted);
-      border-radius: 6px;
-      padding: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .visit-btn.on {
-      background: #fff1f0;
-      color: #c0392b;
-      border-color: #f5c6c0;
-    }
-
-    tr.visited .col-name .cell-text,
-    tr.visited .col-name .hours-line,
-    tr.visited .col-name .views-line,
-    tr.visited .col-addr .cell-text {
-      text-decoration: line-through;
-      color: #9ca3af;
-    }
-
-    .route-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: var(--route);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .cell-wrap {
-      display: flex;
-      align-items: flex-start;
-      gap: 4px;
-      min-width: 0;
-    }
-
-    .cell-text {
-      flex: 1 1 auto;
-      min-width: 0;
-      word-break: break-all;
-      overflow-wrap: anywhere;
-    }
-
-    .cell-text.muted { color: #9ca3af; }
-
-    .copy-btn {
-      flex: 0 0 auto;
-      border: none;
-      background: #f1f3f5;
-      border-radius: 6px;
-      width: 22px;
-      height: 22px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      color: #4b5563;
-    }
-
-    .copy-btn:active {
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .copy-btn.copied {
-      background: #e7f8ec;
-      color: #1a7f37;
-    }
-
-    .copy-btn svg {
-      width: 12px;
-      height: 12px;
-    }
-
-    .copy-btn.disabled {
-      opacity: 0.35;
-      pointer-events: none;
-    }
-
-    .tmap-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      border: none;
-      background: var(--tmap);
-      color: #ffffff;
-      border-radius: 6px;
-      padding: 6px 8px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      text-decoration: none;
-      white-space: nowrap;
-      width: 100%;
-      max-width: 64px;
-    }
-
-    .tmap-btn svg {
-      width: 12px;
-      height: 12px;
-    }
-
-    .empty {
-      text-align: center;
-      color: var(--muted);
-      padding: 40px 10px;
-      font-size: 14px;
-    }
-
-    .select-bar {
-      display: none;
-      position: fixed;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 100%;
-      max-width: 480px;
-      z-index: 50;
-      padding: 10px 12px;
-      background: var(--card);
-      border-top: 1px solid var(--line);
-      box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
-      gap: 8px;
-      align-items: center;
-    }
-
-    .select-bar.show { display: flex; }
-
-    .select-bar .count {
-      flex: 1;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .select-bar .count span { color: var(--accent); }
-
-    .btn-primary {
-      border: none;
-      background: var(--accent);
-      color: #fff;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .btn-primary:disabled {
-      opacity: 0.4;
-      pointer-events: none;
-    }
-
-    .btn-route { background: var(--route); }
-
-    .btn-secondary {
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--muted);
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 80px;
-      transform: translateX(-50%) translateY(20px);
-      background: rgba(31,35,40,0.92);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-      z-index: 100;
-      text-align: center;
-      max-width: 90vw;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-  </style>
+  .field-label { display:block; font-size:12px; font-weight:700; color:var(--gray-600); margin-bottom:6px; }
+  .field-input { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--gray-300); font-size:14px; font-family:inherit; outline:none; }
+  .field-input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,0.12); }
+</style>
 </head>
-
 <body>
-<div class="app">
-
-  <header class="header">
-    <div class="header-logo">
-      <img src="logo.svg" alt="PING" />
-    </div>
-  </header>
-
-  <nav class="tabs" id="tabs"></nav>
-
-  <div class="sort-bar">
-    <button class="sort-btn active" data-sort="default">기본순</button>
-    <button class="sort-btn" data-sort="views">조회수순</button>
-    <button class="sort-btn" data-sort="route" id="routeSortBtn" disabled>동선순</button>
-
-    <label class="filter-24" id="filter24Label">
-      <input type="checkbox" id="filter24" />
-      24시간만
-    </label>
-  </div>
-
-  <main class="content">
-    <div class="summary" id="summary"></div>
-
-    <table>
-      <thead>
-      <tr>
-        <th class="col-check"></th>
-        <th class="col-name">상호</th>
-        <th class="col-addr">주소</th>
-        <th class="col-visit">방문</th>
-        <th class="col-navi">길찾기</th>
-      </tr>
-      </thead>
-
-      <tbody id="tbody"></tbody>
-    </table>
-  </main>
-
-  <div class="select-bar" id="selectBar">
-    <div class="count"><span id="selCount">0</span>곳 선택됨</div>
-    <button class="btn-secondary" id="clearSel">초기화</button>
-    <button class="btn-primary btn-route" id="makeRoute" disabled>동선순 정렬</button>
-  </div>
-
+<div id="root">
+  <div class="loading"><div class="big-spinner"></div>데이터 불러오는 중...</div>
 </div>
 
-<div class="toast" id="toast">복사됨</div>
-
 <script>
-  const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const IS_ANDROID = /Android/i.test(navigator.userAgent);
-  const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+/* ═══════════════════════════════════════════════════════════════
+   PING_NAVI - 모바일 웹 버전
+   ═══════════════════════════════════════════════════════════════ */
 
-  // ============================================================
-  // 상태
-  // ============================================================
+/* ── 1. data.json 외부 로드 ── */
+var DATA = {};
+var DATA_RAW = {};
+var DATA_READY = false;
 
-  let currentRegion = null;
-  let DATA = {};
-  let SORT_MODE = "default";
-
-  const selected = new Set();
-
-  let routeOrder = null;
-  let currentList = [];
-
-  const LS_FILTER24 = "ping_filter24";
-  let FILTER_24H = false;
-
-  try {
-    FILTER_24H = localStorage.getItem(LS_FILTER24) === "1";
-  } catch (e) {}
-
-  const LS_VISITED = "ping_visited_v1";
-
-  const visited = (() => {
-    try {
-      const raw = localStorage.getItem(LS_VISITED);
-      return new Set(raw ? JSON.parse(raw) : []);
-    } catch (e) {
-      return new Set();
-    }
-  })();
-
-  function saveVisited() {
-    try {
-      localStorage.setItem(LS_VISITED, JSON.stringify([...visited]));
-    } catch (e) {}
-  }
-
-  // ============================================================
-  // 유틸
-  // ============================================================
-
-  function itemKey(item) {
-    return `${item["시설명"] || ""}::${item["원본 주소"] || ""}`;
-  }
-
-  function is24h(item) {
-    const h = String(item["영업시간"] || "").replace(/\s/g, "");
-    return h.includes("24시간");
-  }
-
-  async function loadData() {
-    try {
-      const res = await fetch("./data.json", { cache: "no-store" });
-
-      if (!res.ok) {
-        throw new Error("data.json 로드 실패: " + res.status);
-      }
-
-      DATA = await res.json();
-
-    } catch (e) {
-      console.error(e);
-      DATA = {};
-    }
-
-    buildTabs();
-    render();
-  }
-
-  function buildTabs() {
-    const tabs = document.getElementById("tabs");
-    tabs.innerHTML = "";
-
-    const regions = Object.keys(DATA);
-
-    if (!regions.length) return;
-
-    currentRegion = regions[0];
-
-    regions.forEach((region) => {
-      const btn = document.createElement("button");
-
-      btn.className = "tab" + (region === currentRegion ? " active" : "");
-      btn.dataset.region = region;
-      btn.textContent = region;
-
-      tabs.appendChild(btn);
+function normalizeRegion(name) {
+  var m = String(name || '').trim();
+  if (!m) return '';
+  m = m.replace(/(특별시|광역시|특별자치시|특별자치도|도)$/g, '');
+  return m || name;
+}
+function buildRegionMap(raw) {
+  var result = {};
+  Object.keys(raw).forEach(function (regionName) {
+    var stores = raw[regionName] || [];
+    var shortRegion = normalizeRegion(regionName);
+    if (!result[shortRegion]) result[shortRegion] = { _raw: regionName };
+    stores.forEach(function (s) {
+      var sg = String(s['시군구'] || '').trim() || '기타';
+      if (!result[shortRegion][sg]) result[shortRegion][sg] = [];
+      result[shortRegion][sg].push(s);
     });
-  }
-
-  // ============================================================
-  // 정렬
-  // ============================================================
-
-  function sortList(list, mode) {
-    if (mode === "views") {
-      return [...list].sort((a, b) => {
-        const av = parseInt(a["조회 수"], 10) || 0;
-        const bv = parseInt(b["조회 수"], 10) || 0;
-        return bv - av;
-      });
-    }
-
-    if (mode === "route" && routeOrder) {
-      const orderMap = new Map();
-
-      routeOrder.forEach((k, i) => orderMap.set(k, i));
-
-      const chosen = [];
-      const rest = [];
-
-      for (const item of list) {
-        const k = itemKey(item);
-
-        if (orderMap.has(k)) {
-          chosen.push({ item, order: orderMap.get(k) });
-        } else {
-          rest.push(item);
-        }
+  });
+  return result;
+}
+function loadData() {
+  fetch('./data.json')
+    .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+    .then(function (json) {
+      DATA_RAW = json;
+      DATA = buildRegionMap(json);
+      DATA_READY = true;
+      var regions = Object.keys(DATA);
+      if (regions.length > 0) {
+        state.region = regions[0];
+        state.sigungu = '전체';
       }
-
-      chosen.sort((a, b) => a.order - b.order);
-
-      return [...chosen.map(x => x.item), ...rest];
-    }
-
-    return list;
-  }
-
-  // ============================================================
-  // 복사 버튼
-  // ============================================================
-
-  function createCopyBtn(text, label) {
-    const btn = document.createElement("button");
-
-    btn.className = "copy-btn";
-    btn.type = "button";
-    btn.setAttribute("aria-label", label);
-
-    btn.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="9" y="9" width="11" height="11" rx="2"></rect>
-        <path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
-      </svg>
-    `;
-
-    if (!text) {
-      btn.classList.add("disabled");
-      btn.disabled = true;
-      return btn;
-    }
-
-    btn.addEventListener("click", async () => {
-      const ok = await copyToClipboard(text);
-
-      if (ok) {
-        btn.classList.add("copied");
-        showToast(`${label} 복사되었습니다`);
-
-        setTimeout(() => btn.classList.remove("copied"), 900);
-      } else {
-        showToast("복사 실패");
-      }
-    });
-
-    return btn;
-  }
-
-  // ============================================================
-  // 티맵 버튼
-  // Android: goalname / goalx / goaly
-  // iOS: 기존 rGoName / rGoX / rGoY 유지
-  // ============================================================
-
-  function createTmapBtn(item) {
-    const name = item["시설명"] || item["원본 주소"] || "목적지";
-
-    const lat = parseFloat(item["위도"]);
-    const lng = parseFloat(item["경도"]);
-
-    if (isNaN(lat) || isNaN(lng) || !IS_MOBILE) {
-      const span = document.createElement("span");
-      span.className = "cell-text muted";
-      span.textContent = "-";
-      return span;
-    }
-
-    const nameEnc = encodeURIComponent(name);
-
-    const a = document.createElement("a");
-
-    a.className = "tmap-btn";
-    a.setAttribute("aria-label", `${name} 티맵 길찾기`);
-
-    if (IS_ANDROID) {
-
-      // Android: 목적지 파라미터 변경
-      // goalx = 경도
-      // goaly = 위도
-
-      a.href =
-        `intent://route?goalname=${nameEnc}` +
-        `&goalx=${lng}` +
-        `&goaly=${lat}` +
-        `#Intent;scheme=tmap;package=com.skt.tmap.ku;end`;
-
-      a.addEventListener("click", () => {
-        addStoreFallback();
-      });
-
-    } else if (IS_IOS) {
-
-      // iOS: 기존 정상 작동 URI 유지
-
-      a.href =
-        `tmap://route?rGoName=${nameEnc}` +
-        `&rGoX=${lng}&rGoY=${lat}`;
-
-      a.addEventListener("click", () => {
-        addStoreFallback();
-      });
-
-    }
-
-    a.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M6 9h12M12 9v9" stroke="#ffffff" stroke-width="2.4"
-              stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      티맵
-    `;
-
-    return a;
-  }
-
-  // ============================================================
-  // 티맵 미설치 시 스토어 이동
-  // ============================================================
-
-  function addStoreFallback() {
-    const store = IS_IOS
-      ? "https://apps.apple.com/kr/app/id431589174"
-      : "https://play.google.com/store/apps/details?id=com.skt.tmap.ku";
-
-    let appOpened = false;
-
-    const onHide = () => {
-      if (document.hidden) {
-        appOpened = true;
-        clearTimeout(fallback);
-        document.removeEventListener("visibilitychange", onHide);
-      }
-    };
-
-    document.addEventListener("visibilitychange", onHide);
-
-    const fallback = setTimeout(() => {
-      document.removeEventListener("visibilitychange", onHide);
-
-      if (!appOpened && !document.hidden) {
-        location.href = store;
-      }
-    }, 2500);
-  }
-
-  // ============================================================
-  // 체크박스
-  // ============================================================
-
-  function createCheckbox(item) {
-    const cb = document.createElement("input");
-
-    cb.type = "checkbox";
-    cb.checked = selected.has(itemKey(item));
-
-    cb.addEventListener("change", () => {
-      const key = itemKey(item);
-
-      if (cb.checked) selected.add(key);
-      else selected.delete(key);
-
-      updateSelectBar();
-
-      const tr = cb.closest("tr");
-
-      if (tr) {
-        tr.classList.toggle("selected", cb.checked);
-      }
-    });
-
-    return cb;
-  }
-
-  function updateSelectBar() {
-    const bar = document.getElementById("selectBar");
-    const countEl = document.getElementById("selCount");
-    const btn = document.getElementById("makeRoute");
-    const routeBtn = document.getElementById("routeSortBtn");
-
-    const n = selected.size;
-
-    countEl.textContent = n;
-
-    if (n > 0) bar.classList.add("show");
-    else bar.classList.remove("show");
-
-    btn.disabled = n < 2;
-
-    if (routeBtn) {
-      routeBtn.disabled = n < 2;
-    }
-  }
-
-  // ============================================================
-  // 렌더
-  // ============================================================
-
-  function render() {
-    const tbody = document.getElementById("tbody");
-    const summary = document.getElementById("summary");
-
-    let rawList = DATA[currentRegion] || [];
-
-    if (FILTER_24H) {
-      rawList = rawList.filter(is24h);
-    }
-
-    currentList = sortList(rawList, SORT_MODE);
-
-    const orderMap = new Map();
-
-    if (SORT_MODE === "route" && routeOrder) {
-      routeOrder.forEach((k, i) => orderMap.set(k, i + 1));
-    }
-
-    tbody.innerHTML = "";
-
-    if (!currentList.length) {
-      summary.textContent = FILTER_24H
-        ? `${currentRegion || ""} · 24시간 영업 0곳`
-        : "";
-
-      const msg = FILTER_24H
-        ? "24시간 영업하는 곳이 없습니다."
-        : "표시할 데이터가 없습니다.";
-
-      tbody.innerHTML = `
-        <tr>
-          <td colspan="5">
-            <div class="empty">${msg}</div>
-          </td>
-        </tr>
-      `;
-
-      updateSelectBar();
-      return;
-    }
-
-    let summaryText = `${currentRegion} · 총 ${currentList.length}곳`;
-
-    if (FILTER_24H) summaryText += " · 24시간만";
-    if (SORT_MODE === "views") summaryText += " (조회수순)";
-    if (SORT_MODE === "route") summaryText += " (동선순)";
-
-    summary.textContent = summaryText;
-
-    const frag = document.createDocumentFragment();
-
-    currentList.forEach((item) => {
-      const name = item["시설명"] || "-";
-      const addr = item["원본 주소"] || "";
-      const hours = item["영업시간"] || "";
-      const views = parseInt(item["조회 수"], 10) || 0;
-
-      const key = itemKey(item);
-      const orderNum = orderMap.get(key);
-
-      const tr = document.createElement("tr");
-
-      if (selected.has(key)) tr.classList.add("selected");
-      if (orderNum) tr.classList.add("route-item");
-      if (visited.has(key)) tr.classList.add("visited");
-
-      // 체크박스 또는 순번
-
-      const tdCheck = document.createElement("td");
-      tdCheck.className = "col-check";
-
-      if (orderNum) {
-        const badge = document.createElement("span");
-
-        badge.className = "route-badge";
-        badge.textContent = orderNum;
-
-        tdCheck.appendChild(badge);
-      } else {
-        tdCheck.appendChild(createCheckbox(item));
-      }
-
-      // 상호
-
-      const tdName = document.createElement("td");
-      tdName.className = "col-name";
-
-      const nameWrap = document.createElement("div");
-      nameWrap.className = "cell-wrap";
-
-      const nameTextWrap = document.createElement("div");
-      nameTextWrap.style.minWidth = "0";
-
-      const spanName = document.createElement("div");
-      spanName.className = "cell-text";
-      spanName.textContent = name;
-
-      nameTextWrap.appendChild(spanName);
-
-      const hoursEl = document.createElement("div");
-
-      hoursEl.className =
-        "hours-line" + (is24h(item) ? " is24" : "");
-
-      hoursEl.textContent = hours || "영업시간 정보 없음";
-
-      nameTextWrap.appendChild(hoursEl);
-
-      if (views > 0) {
-        const viewsEl = document.createElement("div");
-
-        viewsEl.className = "views-line";
-        viewsEl.textContent = `조회 ${views.toLocaleString()}`;
-
-        nameTextWrap.appendChild(viewsEl);
-      }
-
-      nameWrap.appendChild(nameTextWrap);
-      nameWrap.appendChild(createCopyBtn(name, "상호가"));
-
-      tdName.appendChild(nameWrap);
-
-      // 주소
-
-      const tdAddr = document.createElement("td");
-      tdAddr.className = "col-addr";
-
-      const addrWrap = document.createElement("div");
-      addrWrap.className = "cell-wrap";
-
-      const spanAddr = document.createElement("span");
-
-      spanAddr.className =
-        "cell-text" + (addr ? "" : " muted");
-
-      spanAddr.textContent = addr || "주소 없음";
-
-      addrWrap.appendChild(spanAddr);
-      addrWrap.appendChild(createCopyBtn(addr, "주소가"));
-
-      tdAddr.appendChild(addrWrap);
-
-      // 방문
-
-      const tdVisit = document.createElement("td");
-      tdVisit.className = "col-visit";
-
-      const visitBtn = document.createElement("button");
-
-      visitBtn.type = "button";
-      visitBtn.className = "visit-btn";
-
-      const setVisitUI = (on) => {
-        tr.classList.toggle("visited", on);
-        visitBtn.classList.toggle("on", on);
-        visitBtn.textContent = on ? "방문완료" : "방문";
-      };
-
-      setVisitUI(visited.has(key));
-
-      visitBtn.addEventListener("click", () => {
-        const on = !visited.has(key);
-
-        if (on) visited.add(key);
-        else visited.delete(key);
-
-        saveVisited();
-        setVisitUI(on);
-      });
-
-      tdVisit.appendChild(visitBtn);
-
-      // 티맵
-
-      const tdNavi = document.createElement("td");
-      tdNavi.className = "col-navi";
-
-      tdNavi.appendChild(createTmapBtn(item));
-
-      tr.appendChild(tdCheck);
-      tr.appendChild(tdName);
-      tr.appendChild(tdAddr);
-      tr.appendChild(tdVisit);
-      tr.appendChild(tdNavi);
-
-      frag.appendChild(tr);
-    });
-
-    tbody.appendChild(frag);
-
-    updateSelectBar();
-  }
-
-  // ============================================================
-  // 동선 계산
-  // ============================================================
-
-  function haversine(lat1, lng1, lat2, lng2) {
-    const R = 6371;
-
-    const toRad = (d) => (d * Math.PI) / 180;
-
-    const dLat = toRad(lat2 - lat1);
-    const dLng = toRad(lng2 - lng1);
-
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLng / 2) ** 2;
-
-    return 2 * R * Math.asin(Math.sqrt(a));
-  }
-
-  function planRoute(items, startPos) {
-    const unvisited = [...items];
-    const ordered = [];
-
-    let cur = startPos
-      ? { lat: startPos.lat, lng: startPos.lng }
-      : null;
-
-    if (!cur && unvisited.length) {
-      const first = unvisited.shift();
-
-      ordered.push(first);
-
-      cur = {
-        lat: parseFloat(first["위도"]),
-        lng: parseFloat(first["경도"])
-      };
-    }
-
-    while (unvisited.length) {
-      let bestIdx = -1;
-      let bestDist = Infinity;
-
-      for (let i = 0; i < unvisited.length; i++) {
-        const it = unvisited[i];
-
-        const lat = parseFloat(it["위도"]);
-        const lng = parseFloat(it["경도"]);
-
-        if (isNaN(lat) || isNaN(lng)) continue;
-
-        const d = haversine(cur.lat, cur.lng, lat, lng);
-
-        if (d < bestDist) {
-          bestDist = d;
-          bestIdx = i;
-        }
-      }
-
-      if (bestIdx === -1) break;
-
-      const next = unvisited.splice(bestIdx, 1)[0];
-
-      const lat = parseFloat(next["위도"]);
-      const lng = parseFloat(next["경도"]);
-
-      ordered.push(next);
-
-      cur = { lat, lng };
-    }
-
-    return ordered;
-  }
-
-  function makeRouteOrder() {
-    const items = [];
-
-    for (const list of Object.values(DATA)) {
-      for (const item of list) {
-        if (selected.has(itemKey(item))) {
-          const lat = parseFloat(item["위도"]);
-          const lng = parseFloat(item["경도"]);
-
-          if (!isNaN(lat) && !isNaN(lng)) {
-            items.push(item);
-          }
-        }
-      }
-    }
-
-    if (items.length < 2) {
-      showToast("좌표 있는 곳을 2개 이상 선택하세요");
-      return;
-    }
-
-    const proceed = (startPos) => {
-      const ordered = planRoute(items, startPos);
-
-      routeOrder = ordered.map(itemKey);
-
-      SORT_MODE = "route";
-
-      document.querySelectorAll(".sort-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.sort === "route");
-
-        b.classList.toggle(
-          "route-active",
-          b.dataset.sort === "route"
-        );
-      });
-
       render();
+    })
+    .catch(function (err) {
+      document.getElementById('root').innerHTML =
+        '<div style="padding:32px;color:#DC2626;font-family:monospace;font-size:13px;line-height:1.7;">' +
+        '<h3 style="color:#0F172A;margin-bottom:16px;">⚠ data.json 을 불러올 수 없습니다</h3>' +
+        '<p><b>원인:</b> ' + (err && err.message ? err.message : err) + '</p>' +
+        '<p style="margin-top:16px;"><b>해결:</b></p>' +
+        '<pre style="background:#F1F5F9;padding:12px;border-radius:8px;margin-top:12px;overflow-x:auto;">cd PING_NAVI\nnpx serve .\n# 또는\npython -m http.server 8000</pre>' +
+        '<p style="margin-top:12px;color:#64748B;">file:// 로 직접 열면 fetch가 차단됩니다. 로컬 서버로 여세요.</p>' +
+        '</div>';
+    });
+}
 
-      let totalDist = 0;
+/* ── 2. 상태 ── */
+var LS = {
+  SELECTED: '@PING_SELECTED_V1',
+  VISITED: '@PING_VISITED_V1',
+  FILTER24: '@PING_24H_FILTER_V1',
+  SAVED_ROUTES: '@PING_SAVED_ROUTES_V1',  // 저장된 동선 목록
+  ACTIVE_ROUTE: '@PING_ACTIVE_ROUTE_V1'   // 현재 불러온 동선 id
+};
 
-      let prev = startPos
-        ? { lat: startPos.lat, lng: startPos.lng }
-        : {
-            lat: parseFloat(ordered[0]["위도"]),
-            lng: parseFloat(ordered[0]["경도"])
-          };
+var state = {
+  region: '',
+  sigungu: '전체',
+  sort: '기본순',
+  filter24: loadLS(LS.FILTER24, false),
+  selected: new Set(loadLS(LS.SELECTED, [])),
+  visited: new Set(loadLS(LS.VISITED, [])),
+  route: null,             // 현재 화면에 표시 중인 동선 결과
+  routeError: '',
+  routeProgress: {},       // { "routeId or 'current'": { visitedKeys: [...] } }
+  savedRoutes: loadLS(LS.SAVED_ROUTES, []),  // [{ id, name, createdAt, order, segments, total, startLocation, progress: {visitedKeys} }]
+  activeRouteId: loadLS(LS.ACTIVE_ROUTE, null),
+  toast: null,
+  location: null,
+  locLoading: false,
+  locError: '',
+  modalOpen: false,
+  saveDialogOpen: false,
+  saveName: ''
+};
 
-      for (let i = startPos ? 0 : 1; i < ordered.length; i++) {
-        const lat = parseFloat(ordered[i]["위도"]);
-        const lng = parseFloat(ordered[i]["경도"]);
+/* ── 3. 유틸 ── */
+function loadLS(key, fallback) {
+  try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch (e) { return fallback; }
+}
+function saveLS(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+function storeKey(s) {
+  return s['시설 ID'] != null ? String(s['시설 ID']) : (s['시설명'] || '') + '__' + (s['원본 주소'] || '');
+}
+function parseCoord(v) {
+  if (v === null || v === undefined || v === '') return null;
+  var n = typeof v === 'number' ? v : parseFloat(String(v).replace(/,/g, '').trim());
+  return Number.isFinite(n) ? n : null;
+}
+function parseViews(s) {
+  var raw = s['조회 수'];
+  if (raw === undefined || raw === null || raw === '') return 0;
+  var n = typeof raw === 'number' ? raw : parseInt(String(raw).replace(/[^\d]/g, ''), 10);
+  return Number.isFinite(n) ? n : 0;
+}
+function is24Hours(s) {
+  var t = String(s['영업시간'] || '');
+  return /24\s*시간/.test(t) || /00:00\s*[-~]\s*24:00/.test(t) || /0:00\s*[-~]\s*24:00/.test(t);
+}
+function isValidLatLng(lat, lng) {
+  if (lat === null || lng === null) return false;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (lat === 0 && lng === 0) return false;
+  return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+}
+function getDistanceKm(a, b) {
+  var R = 6371.0088;
+  var toRad = function (d) { return d * Math.PI / 180; };
+  var dLat = toRad(b.lat - a.lat);
+  var dLng = toRad(b.lng - a.lng);
+  var s = Math.sin(dLat/2)**2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1-s));
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function uid() { return 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2,8); }
+function formatDate(ts) {
+  var d = new Date(ts);
+  var pad = function(n) { return n < 10 ? '0'+n : n; };
+  return d.getFullYear() + '.' + pad(d.getMonth()+1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
 
-        totalDist += haversine(prev.lat, prev.lng, lat, lng);
+function showToast(msg, type) {
+  state.toast = { message: msg, type: type || 'info' };
+  render();
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(function () { state.toast = null; render(); }, 2200);
+}
 
-        prev = { lat, lng };
+/* ── 4. 지역/시군구 헬퍼 ── */
+function getRegionList() { return Object.keys(DATA); }
+function getSigunguList(region) {
+  var map = DATA[region];
+  if (!map) return ['전체'];
+  var keys = Object.keys(map).filter(function (k) { return k !== '_raw' && Array.isArray(map[k]) && map[k].length > 0; });
+  keys.sort(function (a,b) { return a.localeCompare(b, 'ko'); });
+  return ['전체'].concat(keys);
+}
+function getSigunguCounts(region) {
+  var map = DATA[region] || {};
+  var counts = { '전체': 0 };
+  Object.keys(map).forEach(function (k) {
+    if (k === '_raw') return;
+    if (!Array.isArray(map[k])) return;
+    counts[k] = map[k].length;
+    counts['전체'] += map[k].length;
+  });
+  return counts;
+}
+function getRawStores(region, sigungu) {
+  var map = DATA[region];
+  if (!map) return [];
+  if (sigungu === '전체') {
+    var all = [];
+    Object.keys(map).forEach(function (k) {
+      if (k === '_raw') return;
+      if (Array.isArray(map[k])) all = all.concat(map[k]);
+    });
+    return all;
+  }
+  return map[sigungu] || [];
+}
+function findStoreByKey(key) {
+  var regions = getRegionList();
+  for (var i = 0; i < regions.length; i++) {
+    var map = DATA[regions[i]];
+    var sgs = Object.keys(map);
+    for (var j = 0; j < sgs.length; j++) {
+      if (sgs[j] === '_raw') continue;
+      var arr = map[sgs[j]];
+      if (!Array.isArray(arr)) continue;
+      for (var k = 0; k < arr.length; k++) {
+        if (storeKey(arr[k]) === key) return arr[k];
       }
+    }
+  }
+  return null;
+}
 
-      showToast(
-        `${ordered.length}곳 동선 정렬 완료 (총 약 ${totalDist.toFixed(1)} km)`
-      );
-    };
+/* ── 5. 동선 계산 ── */
+function buildRoute(stores, start) {
+  var stops = [], missing = [];
+  stores.forEach(function (s) {
+    var lat = parseCoord(s['위도']);
+    var lng = parseCoord(s['경도']);
+    if (!isValidLatLng(lat, lng)) missing.push(s);
+    else stops.push({ store: s, lat: lat, lng: lng });
+  });
+  if (stops.length === 0) return { order: [], total: 0, missing: missing, segments: [] };
 
-    if (IS_MOBILE && navigator.geolocation) {
-      showToast("현재 위치 확인 중...");
+  var origin = (start && isValidLatLng(start.lat, start.lng)) ? { lat: start.lat, lng: start.lng } : null;
+  var remaining = stops.slice();
+  var ordered = [], segments = [];
+  var cur = origin || { lat: remaining[0].lat, lng: remaining[0].lng };
+  var total = 0, first = true;
 
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          proceed({
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude
-          });
-        },
-        () => {
-          showToast("위치 권한 없음 — 첫 목적지부터 정렬");
-          proceed(null);
-        },
-        {
-          timeout: 5000,
-          maximumAge: 60000
-        }
-      );
-
+  while (remaining.length > 0) {
+    var bestIdx = 0, bestDist = Infinity;
+    for (var i = 0; i < remaining.length; i++) {
+      var d = getDistanceKm(cur, { lat: remaining[i].lat, lng: remaining[i].lng });
+      if (d < bestDist) { bestDist = d; bestIdx = i; }
+    }
+    var next = remaining.splice(bestIdx, 1)[0];
+    var distFromPrev = getDistanceKm(cur, { lat: next.lat, lng: next.lng });
+    if (!(first && !origin)) {
+      total += distFromPrev;
+      segments.push({ storeKey: storeKey(next.store), distance: distFromPrev, cumulative: total });
     } else {
-      proceed(null);
+      segments.push({ storeKey: storeKey(next.store), distance: 0, cumulative: 0 });
     }
+    ordered.push(next.store);
+    cur = { lat: next.lat, lng: next.lng };
+    first = false;
   }
+  return { order: ordered, total: total, missing: missing, segments: segments };
+}
 
-  // ============================================================
-  // 클립보드
-  // ============================================================
-
-  async function copyToClipboard(text) {
-    if (!text) return false;
-
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch (e) {}
-
-    try {
-      const ta = document.createElement("textarea");
-
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.top = "-1000px";
-      ta.style.opacity = "0";
-
-      document.body.appendChild(ta);
-
-      ta.focus();
-      ta.select();
-
-      const ok = document.execCommand("copy");
-
-      document.body.removeChild(ta);
-
-      return ok;
-
-    } catch (e) {
-      return false;
+/* ── 6. TMAP ── */
+function isAndroid() { return /Android/i.test(navigator.userAgent); }
+function buildTmapUri(d) {
+  var encName = encodeURIComponent(d.name || '목적지');
+  if (isAndroid()) {
+    return 'intent://route?goalname=' + encName +
+      '&goalx=' + d.longitude + '&goaly=' + d.latitude +
+      '#Intent;scheme=tmap;package=com.skt.tmap.ku;end';
+  }
+  return 'tmap://route?rGoName=' + encName + '&rGoX=' + d.longitude + '&rGoY=' + d.latitude;
+}
+function openTmap(d) {
+  if (!isValidLatLng(d.latitude, d.longitude)) {
+    showToast('좌표가 없거나 올바르지 않은 시설입니다.', 'error');
+    return;
+  }
+  // HTML mobile web: intent:// 방식이 Android에서 정상 작동 확인됨
+  try {
+    if (isAndroid()) {
+      var a = document.createElement('a');
+      a.href = buildTmapUri(d);
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { document.body.removeChild(a); }, 100);
+    } else {
+      window.location.href = buildTmapUri(d);
     }
+  } catch (e) {
+    showToast('티맵을 실행할 수 없습니다.', 'error');
   }
-
-  // ============================================================
-  // 토스트
-  // ============================================================
-
-  let toastTimer = null;
-
-  function showToast(msg) {
-    const el = document.getElementById("toast");
-
-    el.textContent = msg;
-    el.classList.add("show");
-
-    clearTimeout(toastTimer);
-
-    toastTimer = setTimeout(() => {
-      el.classList.remove("show");
-    }, 1800);
+}
+function handleStoreTmap(store) {
+  var lat = parseCoord(store['위도']);
+  var lng = parseCoord(store['경도']);
+  if (!isValidLatLng(lat, lng)) {
+    showToast('이 시설은 좌표 정보가 없어 안내할 수 없습니다.', 'error');
+    return;
   }
+  openTmap({ name: store['시설명'], latitude: lat, longitude: lng });
+}
 
-  // ============================================================
-  // 이벤트
-  // ============================================================
-
-  document.getElementById("tabs").addEventListener("click", (e) => {
-    const btn = e.target.closest(".tab");
-
-    if (!btn) return;
-
-    const region = btn.dataset.region;
-
-    if (region === currentRegion) return;
-
-    currentRegion = region;
-
-    document.querySelectorAll(".tab").forEach((t) => {
-      t.classList.toggle("active", t === btn);
-    });
-
-    render();
+/* ── 7. 저장 동선 관리 ── */
+function saveCurrentRoute(name) {
+  if (!state.route || state.route.order.length === 0) {
+    showToast('저장할 동선이 없습니다.', 'error');
+    return;
+  }
+  var stops = state.route.order.map(function (s) { return { key: storeKey(s), name: s['시설명'] || '', address: s['원본 주소'] || '', lat: parseCoord(s['위도']), lng: parseCoord(s['경도']) }; });
+  var segments = state.route.segments.map(function (seg) { return { storeKey: seg.storeKey, distance: seg.distance, cumulative: seg.cumulative }; });
+  var saved = {
+    id: uid(),
+    name: name || ('동선 ' + (state.savedRoutes.length + 1)),
+    createdAt: Date.now(),
+    order: stops,
+    segments: segments,
+    total: state.route.total,
+    missingCount: state.route.missing.length,
+    startLocation: state.location ? { lat: state.location.lat, lng: state.location.lng } : null,
+    progress: { visitedKeys: [] }
+  };
+  state.savedRoutes.unshift(saved);
+  saveLS(LS.SAVED_ROUTES, state.savedRoutes);
+  state.activeRouteId = saved.id;
+  saveLS(LS.ACTIVE_ROUTE, saved.id);
+  showToast('동선을 저장했습니다.', 'success');
+}
+function loadSavedRoute(id) {
+  var r = state.savedRoutes.find(function (x) { return x.id === id; });
+  if (!r) { showToast('동선을 찾을 수 없습니다.', 'error'); return; }
+  // 저장된 동선을 현재 동선으로 복원 (order는 key 기반으로 원본 시설 재구성)
+  var restoredOrder = [];
+  var missingRestore = 0;
+  r.order.forEach(function (item) {
+    var store = findStoreByKey(item.key);
+    if (store) restoredOrder.push(store);
+    else missingRestore++;
   });
+  state.route = {
+    order: restoredOrder,
+    total: r.total,
+    missing: [],  // 저장 시점의 missing은 이미 제외됨
+    segments: r.segments.map(function (seg, i) {
+      var store = findStoreByKey(seg.storeKey);
+      return { to: store || { '시설명': '(사라진 시설)' }, distance: seg.distance, cumulative: seg.cumulative };
+    })
+  };
+  state.activeRouteId = r.id;
+  saveLS(LS.ACTIVE_ROUTE, r.id);
+  state.modalOpen = false;
+  showToast('저장된 동선을 불러왔습니다.', 'success');
+  if (missingRestore > 0) showToast(missingRestore + '개 시설은 데이터에 없어 제외했습니다.', 'info');
+}
+function deleteSavedRoute(id) {
+  if (!window.confirm('이 동선을 삭제할까요?')) return;
+  state.savedRoutes = state.savedRoutes.filter(function (x) { return x.id !== id; });
+  saveLS(LS.SAVED_ROUTES, state.savedRoutes);
+  if (state.activeRouteId === id) {
+    state.activeRouteId = null;
+    saveLS(LS.ACTIVE_ROUTE, null);
+  }
+  showToast('삭제했습니다.', 'success');
+}
+function toggleSavedRouteStop(routeId, stopKey) {
+  var r = state.savedRoutes.find(function (x) { return x.id === routeId; });
+  if (!r) return;
+  var list = r.progress.visitedKeys;
+  var idx = list.indexOf(stopKey);
+  if (idx >= 0) list.splice(idx, 1); else list.push(stopKey);
+  saveLS(LS.SAVED_ROUTES, state.savedRoutes);
 
-  document.querySelectorAll(".sort-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const mode = btn.dataset.sort;
+  // 현재 화면이 이 저장 동선이면 route도 동기화
+  if (state.activeRouteId === routeId) {
+    // 현재 route 순서를 그대로 유지하면서 progress만 변경됨 → render에 반영
+  }
+  render();
+}
 
-      if (mode === "route") {
-        if (!routeOrder) return;
-        SORT_MODE = "route";
-      } else {
-        SORT_MODE = mode;
-        routeOrder = null;
-      }
+/* ── 8. 현재 동선 진행 상태 ── */
+function getCurrentRouteProgress() {
+  // activeRouteId 있으면 그 저장 동선의 progress 사용, 없으면 로컬 임시 상태
+  if (state.activeRouteId) {
+    var r = state.savedRoutes.find(function (x) { return x.id === state.activeRouteId; });
+    if (r) return r.progress.visitedKeys;
+  }
+  if (!state.routeProgress['__current']) state.routeProgress['__current'] = [];
+  return state.routeProgress['__current'];
+}
+function toggleCurrentRouteStop(storeKeyStr) {
+  var list = getCurrentRouteProgress();
+  var idx = list.indexOf(storeKeyStr);
+  if (idx >= 0) list.splice(idx, 1); else list.push(storeKeyStr);
+  if (state.activeRouteId) {
+    saveLS(LS.SAVED_ROUTES, state.savedRoutes);
+  }
+  render();
+}
 
-      document.querySelectorAll(".sort-btn").forEach((b) => {
-        b.classList.toggle("active", b === btn);
+/* ── 9. 이벤트 핸들러 ── */
+function selectRegion(r) { state.region = r; state.sigungu = '전체'; state.route = null; state.routeError = ''; state.activeRouteId = null; saveLS(LS.ACTIVE_ROUTE, null); render(); }
+function selectSigungu(sg) { state.sigungu = sg; state.route = null; state.routeError = ''; state.activeRouteId = null; saveLS(LS.ACTIVE_ROUTE, null); render(); }
+function setSort(t) { state.sort = t; render(); }
+function toggleFilter24() { state.filter24 = !state.filter24; saveLS(LS.FILTER24, state.filter24); render(); }
 
-        b.classList.toggle(
-          "route-active",
-          b === btn && mode === "route"
-        );
-      });
+function toggleSelected(store) {
+  var k = storeKey(store);
+  if (state.selected.has(k)) state.selected.delete(k); else state.selected.add(k);
+  saveLS(LS.SELECTED, Array.from(state.selected));
+  state.route = null;
+  state.routeError = '';
+  state.activeRouteId = null;
+  saveLS(LS.ACTIVE_ROUTE, null);
+  render();
+}
+function toggleVisited(store) {
+  var k = storeKey(store);
+  if (state.visited.has(k)) state.visited.delete(k); else state.visited.add(k);
+  saveLS(LS.VISITED, Array.from(state.visited));
+  render();
+}
 
-      render();
-    });
-  });
-
-  const filter24 = document.getElementById("filter24");
-  const filter24Label = document.getElementById("filter24Label");
-
-  filter24.checked = FILTER_24H;
-
-  filter24Label.classList.toggle("on", FILTER_24H);
-
-  filter24.addEventListener("change", () => {
-    FILTER_24H = filter24.checked;
-
-    filter24Label.classList.toggle("on", FILTER_24H);
-
-    try {
-      localStorage.setItem(
-        LS_FILTER24,
-        FILTER_24H ? "1" : "0"
-      );
-    } catch (e) {}
-
-    render();
-  });
-
-  document.getElementById("makeRoute").addEventListener(
-    "click",
-    makeRouteOrder
+function refreshLocation() {
+  if (!navigator.geolocation) {
+    state.locError = '이 브라우저는 위치 기능을 지원하지 않습니다.';
+    render(); return;
+  }
+  state.locLoading = true;
+  state.locError = '';
+  render();
+  navigator.geolocation.getCurrentPosition(
+    function (pos) {
+      state.location = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      state.locLoading = false;
+      showToast('현재 위치를 확인했습니다.', 'success');
+    },
+    function (err) {
+      state.locLoading = false;
+      var msg = '위치를 가져올 수 없습니다.';
+      if (err.code === 1) msg = '위치 권한이 거부되었습니다.';
+      else if (err.code === 2) msg = '기기 위치 서비스가 꺼져 있습니다.';
+      else if (err.code === 3) msg = '위치 요청 시간이 초과되었습니다.';
+      state.locError = msg;
+      showToast(msg, 'error');
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
   );
+}
 
-  document.getElementById("clearSel").addEventListener("click", () => {
-    selected.clear();
-    routeOrder = null;
-
-    if (SORT_MODE === "route") {
-      SORT_MODE = "default";
-
-      document.querySelectorAll(".sort-btn").forEach((b) => {
-        b.classList.toggle(
-          "active",
-          b.dataset.sort === "default"
-        );
-
-        b.classList.remove("route-active");
-      });
-    }
-
-    render();
+function getSelectedStores() {
+  var all = [];
+  getRegionList().forEach(function (r) {
+    var map = DATA[r];
+    Object.keys(map).forEach(function (sg) {
+      if (sg === '_raw') return;
+      if (Array.isArray(map[sg])) {
+        map[sg].forEach(function (s) {
+          if (state.selected.has(storeKey(s))) all.push(s);
+        });
+      }
+    });
   });
+  return all;
+}
 
-  // ============================================================
-  // 시작
-  // ============================================================
+function calculateRoute() {
+  state.routeError = '';
+  var selectedStores = getSelectedStores();
+  if (selectedStores.length === 0) {
+    showToast('동선을 계산할 시설을 선택해주세요.', 'error');
+    return;
+  }
+  var start = (state.location && isValidLatLng(state.location.lat, state.location.lng)) ? state.location : null;
+  try {
+    var result = buildRoute(selectedStores, start);
+    state.route = result;
+    state.activeRouteId = null;
+    saveLS(LS.ACTIVE_ROUTE, null);
+    state.routeProgress['__current'] = [];
+    if (result.order.length === 0) showToast('좌표가 있는 시설이 없어 동선을 계산할 수 없습니다.', 'error');
+    else if (!start) showToast('현재 위치가 없어 첫 시설을 출발점으로 계산했습니다.', 'info');
+  } catch (e) {
+    state.routeError = '동선 계산 중 오류가 발생했습니다.';
+  }
+  render();
+}
 
-  loadData();
+function startTmapFromRoute() {
+  if (!state.route || state.route.order.length === 0) return;
+  handleStoreTmap(state.route.order[0]);
+}
 
+function clearAllSelected() {
+  if (state.selected.size === 0) {
+    showToast('초기화할 선택 항목이 없습니다.', 'info');
+    return;
+  }
+  if (!window.confirm('선택한 동선 항목을 모두 초기화할까요?\n(방문 완료 기록과 저장된 동선은 유지됩니다)')) return;
+  state.selected = new Set();
+  saveLS(LS.SELECTED, []);
+  state.route = null;
+  state.routeError = '';
+  state.activeRouteId = null;
+  saveLS(LS.ACTIVE_ROUTE, null);
+  showToast('선택 항목을 초기화했습니다.', 'success');
+}
+
+function openModal() { state.modalOpen = true; render(); }
+function closeModal() { state.modalOpen = false; render(); }
+function openSaveDialog() { state.saveDialogOpen = true; state.saveName = '동선 ' + (state.savedRoutes.length + 1); render(); }
+function closeSaveDialog() { state.saveDialogOpen = false; render(); }
+function confirmSave() { saveCurrentRoute(state.saveName.trim()); state.saveDialogOpen = false; render(); }
+
+/* ── 10. 필터/정렬 ── */
+function getFilteredStores() {
+  var list = getRawStores(state.region, state.sigungu);
+  if (state.filter24) list = list.filter(is24Hours);
+  var arr = list.slice();
+  if (state.sort === '조회수순') {
+    arr.sort(function (a,b) { return parseViews(b) - parseViews(a); });
+  } else if (state.sort === '동선순') {
+    var hasLoc = state.location && isValidLatLng(state.location.lat, state.location.lng);
+    arr.sort(function (a,b) {
+      var aSel = state.selected.has(storeKey(a)) ? 0 : 1;
+      var bSel = state.selected.has(storeKey(b)) ? 0 : 1;
+      if (aSel !== bSel) return aSel - bSel;
+      if (hasLoc) {
+        var aLat = parseCoord(a['위도']), aLng = parseCoord(a['경도']);
+        var bLat = parseCoord(b['위도']), bLng = parseCoord(b['경도']);
+        if (isValidLatLng(aLat, aLng) && isValidLatLng(bLat, bLng)) {
+          return getDistanceKm(state.location, { lat: aLat, lng: aLng }) - getDistanceKm(state.location, { lat: bLat, lng: bLng });
+        }
+      }
+      return 0;
+    });
+  }
+  return arr;
+}
+
+/* ── 11. SVG 아이콘 ── */
+var CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+var LOC_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+var SEARCH_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
+var CLOCK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+var TRASH_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
+var ROUTE_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>';
+var LIST_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>';
+var SAVE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
+var LOAD_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>';
+var TMAP_LOGO = '<svg width="18" height="18" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><rect width="32" height="32" rx="7" fill="#2A5BAA"/><path d="M8 11h16v3.4h-6.1V25h-3.8V14.4H8z" fill="#fff"/></svg>';
+
+/* ── 12. 렌더 함수들 ── */
+function renderHeader() {
+  var locPill = '';
+  if (state.location || state.locError) {
+    var cls = state.locError ? 'err' : '';
+    var dotCls = state.locError ? 'err' : '';
+    var text = state.locError ? state.locError : '현재 위치 ' + state.location.lat.toFixed(5) + ', ' + state.location.lng.toFixed(5);
+    locPill = '<div class="loc-pill ' + cls + '"><span class="loc-dot ' + dotCls + '"></span>' + escapeHtml(text) + '</div>';
+  }
+  return '<header class="app-header">' +
+    '<div class="app-header-row">' +
+    '<div><div class="app-title">PING_NAVI</div><div class="app-subtitle">매장 방문 · 동선 관리</div></div>' +
+    '<div class="header-actions">' +
+    '<button class="icon-btn" data-action="search" aria-label="검색">' + SEARCH_SVG + '</button>' +
+    '<button class="icon-btn ' + (state.locLoading ? 'loading' : '') + '" data-action="locate" aria-label="내 위치" ' + (state.locLoading ? 'disabled' : '') + '>' + (state.locLoading ? '<span class="spinner"></span>' : LOC_SVG) + '</button>' +
+    '</div></div>' + locPill + '</header>';
+}
+
+function renderRegionTabs() {
+  var regions = getRegionList();
+  var html = '<div class="region-tabs">';
+  regions.forEach(function (r) {
+    html += '<button class="region-tab ' + (r === state.region ? 'active' : '') + '" data-region="' + escapeHtml(r) + '">' + escapeHtml(r) + '</button>';
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderSigunguBar() {
+  var sigungus = getSigunguList(state.region);
+  if (sigungus.length <= 1) return '';
+  var counts = getSigunguCounts(state.region);
+  var html = '<div class="sigungu-bar">';
+  sigungus.forEach(function (sg) {
+    var c = counts[sg] || 0;
+    var label = sg === '전체' ? '전체' : sg;
+    html += '<button class="sigungu-chip ' + (sg === state.sigungu ? 'active' : '') + '" data-sigungu="' + escapeHtml(sg) + '">' + escapeHtml(label) + ' <span class="cnt">' + c + '</span></button>';
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderSortBar() {
+  var sorts = ['기본순', '조회수순', '동선순'];
+  var html = '<div class="sort-bar">';
+  sorts.forEach(function (t) {
+    html += '<button class="sort-btn ' + (state.sort === t ? 'active' : '') + '" data-sort="' + t + '">' + t + '</button>';
+  });
+  html += '<button class="filter-btn ' + (state.filter24 ? 'active' : '') + '" data-action="filter24">' + CLOCK_SVG + ' 24H</button>';
+  html += '</div>';
+  return html;
+}
+
+function renderStats(stores) {
+  var sel = 0, vis = 0;
+  stores.forEach(function (s) {
+    var k = storeKey(s);
+    if (state.selected.has(k)) sel++;
+    if (state.visited.has(k)) vis++;
+  });
+  return '<div class="stats-row">' +
+    '<div class="stat-chip"><b>' + stores.length + '</b>시설</div>' +
+    '<div class="stat-chip"><b>' + sel + '</b>선택</div>' +
+    '<div class="stat-chip"><b>' + vis + '</b>방문</div>' +
+    '</div>';
+}
+
+function renderStoreItem(store, idx) {
+  var k = storeKey(store);
+  var sel = state.selected.has(k);
+  var vis = state.visited.has(k);
+  var tags = '';
+  if (store['시군구']) tags += '<span class="tag sigungu">' + escapeHtml(store['시군구']) + '</span>';
+  if (store['유형']) tags += '<span class="tag type">' + escapeHtml(store['유형']) + '</span>';
+  if (is24Hours(store)) tags += '<span class="tag open24">24시간</span>';
+  var views = parseViews(store);
+  if (views > 0) tags += '<span class="tag view">조회 ' + views.toLocaleString() + '</span>';
+  if (store['영업시간'] && !is24Hours(store)) tags += '<span class="tag">' + escapeHtml(store['영업시간']) + '</span>';
+
+  return '<div class="store-card ' + (sel ? 'selected ' : '') + (vis ? 'visited' : '') + '">' +
+    '<div class="store-main">' +
+    '<div class="store-info">' +
+    '<h3 class="store-name">' + escapeHtml(store['시설명'] || '(이름 없음)') + '</h3>' +
+    '<div class="store-addr">' + escapeHtml(store['원본 주소'] || '-') + '</div>' +
+    '<div class="store-tags">' + tags + '</div>' +
+    '</div>' +
+    '<div class="check-group">' +
+    '<button class="check-btn select ' + (sel ? 'on' : '') + '" data-toggle-select="' + idx + '" aria-label="동선 선택">' + (sel ? CHECK_SVG : '') + '</button>' +
+    '<button class="check-btn visit ' + (vis ? 'on' : '') + '" data-toggle-visit="' + idx + '" aria-label="방문 완료">' + (vis ? CHECK_SVG : '') + '</button>' +
+    '</div></div>' +
+    '<button class="tmap-btn" data-tmap="' + idx + '">' + TMAP_LOGO + '<span>티맵 안내</span></button>' +
+    '</div>';
+}
+
+function renderRoutePanel() {
+  if (!state.route) return '';
+  var r = state.route;
+  var progress = getCurrentRouteProgress();
+  var doneCount = 0;
+  r.order.forEach(function (s) { if (progress.indexOf(storeKey(s)) >= 0) doneCount++; });
+  var pct = r.order.length > 0 ? Math.round(doneCount / r.order.length * 100) : 0;
+
+  var html = '<div class="route-panel">' +
+    '<div class="route-head"><div class="route-title">추천 방문 동선' +
+    (state.activeRouteId ? ' <span style="font-size:11px;color:var(--gray-500);font-weight:600;">(저장본)</span>' : '') +
+    '</div>' +
+    '<div class="route-meta">' + r.order.length + '개 시설 · 총 직선거리 ' + r.total.toFixed(2) + ' km · 진행 ' + doneCount + '/' + r.order.length + ' (' + pct + '%)</div></div>' +
+    '<div class="route-progress-bar"><div style="width:' + pct + '%"></div></div>';
+
+  html += '<div class="route-actions">' +
+    '<button class="route-action-btn save" data-action="open-save">' + SAVE_SVG + '동선 저장</button>' +
+    '<button class="route-action-btn" data-action="open-manager">' + LIST_SVG + '저장 목록</button>' +
+    '</div>';
+
+  if (r.order.length > 0) {
+    html += '<button class="route-start-tmap" data-action="route-tmap">' + TMAP_LOGO + '<span>티맵으로 1번 매장 안내</span></button>';
+  }
+
+  html += '<div class="route-list">';
+  r.order.forEach(function (store, i) {
+    var key = storeKey(store);
+    var done = progress.indexOf(key) >= 0;
+    var seg = r.segments[i];
+    var dist = i === 0 ? '출발지에서 가장 가까운 시설' :
+      '구간 ' + seg.distance.toFixed(2) + ' km · 누적 ' + seg.cumulative.toFixed(2) + ' km';
+    html += '<div class="route-stop ' + (done ? 'done' : '') + '">' +
+      '<div class="route-num ' + (done ? 'done' : '') + '">' + (i + 1) + '</div>' +
+      '<div class="route-stop-info"><div class="route-stop-name">' + escapeHtml(store['시설명'] || '(이름 없음)') + '</div>' +
+      '<div class="route-stop-dist">' + dist + '</div></div>' +
+      '<button class="mini-check ' + (done ? 'on' : '') + '" data-toggle-route-stop="' + escapeHtml(key) + '" aria-label="방문 완료">' + (done ? CHECK_SVG : '') + '</button>' +
+      '</div>';
+  });
+  html += '</div>';
+
+  if (r.missing.length > 0) {
+    var names = r.missing.map(function (m) { return m['시설명'] || '(이름 없음)'; }).join(', ');
+    html += '<div class="route-missing">좌표가 없어 동선에서 제외된 시설 ' + r.missing.length + '개: ' + escapeHtml(names) + '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderModal() {
+  if (!state.modalOpen) return '';
+  var list = state.savedRoutes;
+  var body = '';
+  if (list.length === 0) {
+    body = '<div class="empty"><b>저장된 동선이 없습니다</b>동선을 계산한 뒤 저장해보세요.</div>';
+  } else {
+    list.forEach(function (r) {
+      var isActive = state.activeRouteId === r.id;
+      var visitedCount = (r.progress.visitedKeys || []).length;
+      var pct = r.order.length > 0 ? Math.round(visitedCount / r.order.length * 100) : 0;
+      var stopsText = r.order.map(function (o, i) {
+        var done = (r.progress.visitedKeys || []).indexOf(o.key) >= 0;
+        return (i + 1) + '. ' + (done ? '✓ ' : '') + o.name;
+      }).join('<br>');
+      body += '<div class="saved-item ' + (isActive ? 'active' : '') + '">' +
+        '<div class="saved-head">' +
+        '<div><div class="saved-name">' + escapeHtml(r.name) + '</div>' +
+        '<div class="saved-date">' + formatDate(r.createdAt) + '</div></div>' +
+        '<div class="saved-actions">' +
+        '<button class="load" data-load-route="' + r.id + '" title="불러오기">' + LOAD_SVG + '</button>' +
+        '<button class="danger" data-delete-route="' + r.id + '" title="삭제">' + TRASH_SVG + '</button>' +
+        '</div></div>' +
+        '<div class="saved-meta">' + r.order.length + '개 시설 · 총 ' + r.total.toFixed(2) + ' km · 진행 ' + visitedCount + '/' + r.order.length + ' (' + pct + '%)</div>' +
+        '<div class="saved-stops">' + stopsText + '</div>' +
+        '</div>';
+    });
+  }
+  return '<div class="modal-backdrop" data-action="close-modal">' +
+    '<div class="modal-sheet" onclick="event.stopPropagation()">' +
+    '<div class="modal-head"><div class="modal-title">저장된 동선 관리</div>' +
+    '<button class="modal-close" data-action="close-modal">×</button></div>' +
+    '<div class="modal-body">' + body + '</div>' +
+    '</div></div>';
+}
+
+function renderSaveDialog() {
+  if (!state.saveDialogOpen) return '';
+  return '<div class="modal-backdrop" data-action="close-save">' +
+    '<div class="modal-sheet" onclick="event.stopPropagation()">' +
+    '<div class="modal-head"><div class="modal-title">동선 저장</div>' +
+    '<button class="modal-close" data-action="close-save">×</button></div>' +
+    '<div class="modal-body">' +
+    '<label class="field-label">동선 이름</label>' +
+    '<input class="field-input" id="save-name-input" type="text" value="' + escapeHtml(state.saveName) + '" placeholder="예: 강남 오전 코스" />' +
+    '<div style="display:flex; gap:8px; margin-top:20px;">' +
+    '<button class="btn btn-secondary" data-action="close-save">취소</button>' +
+    '<button class="btn btn-primary" data-action="confirm-save">저장</button>' +
+    '</div></div></div></div>';
+}
+
+function render() {
+  if (!DATA_READY) return;
+  var stores = getFilteredStores();
+  var content = '';
+  if (state.routeError) content += '<div class="route-error">' + escapeHtml(state.routeError) + '</div>';
+  content += renderRoutePanel();
+  if (stores.length === 0) {
+    content += '<div class="empty"><b>표시할 시설이 없습니다</b>24시간 필터를 해제하거나 다른 시군구를 선택해주세요.</div>';
+  } else {
+    stores.forEach(function (s, i) { content += renderStoreItem(s, i); });
+  }
+
+  var html = '<div class="app-shell">' +
+    renderHeader() +
+    renderRegionTabs() +
+    renderSigunguBar() +
+    renderSortBar() +
+    renderStats(stores) +
+    '<main class="content">' + content + '</main>' +
+    '<div class="bottom-bar">' +
+    '<button class="btn btn-secondary" data-action="clear" ' + (state.selected.size === 0 ? 'disabled' : '') + '>' + TRASH_SVG + '선택 초기화</button>' +
+    '<button class="btn btn-icon btn-secondary" data-action="open-manager" title="저장 동선">' + LIST_SVG + '</button>' +
+    '<button class="btn btn-primary" data-action="route" ' + (state.selected.size === 0 ? 'disabled' : '') + '>' + ROUTE_SVG + '동선 계산</button>' +
+    '</div>';
+
+  if (state.toast) {
+    var tcls = state.toast.type === 'error' ? 'err' : state.toast.type === 'success' ? 'ok' : '';
+    html += '<div class="toast ' + tcls + '">' + escapeHtml(state.toast.message) + '</div>';
+  }
+  html += renderModal() + renderSaveDialog();
+  html += '</div>';
+
+  document.getElementById('root').innerHTML = html;
+  window._stores = stores;
+
+  // 저장 다이얼로그 input focus
+  var inp = document.getElementById('save-name-input');
+  if (inp) { inp.focus(); inp.select(); }
+}
+
+/* ── 13. 이벤트 위임 ── */
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-action], [data-region], [data-sigungu], [data-sort], [data-toggle-select], [data-toggle-visit], [data-tmap], [data-load-route], [data-delete-route], [data-toggle-route-stop]');
+  if (!t) return;
+
+  if (t.dataset.region !== undefined) return selectRegion(t.dataset.region);
+  if (t.dataset.sigungu !== undefined) return selectSigungu(t.dataset.sigungu);
+  if (t.dataset.sort !== undefined) return setSort(t.dataset.sort);
+
+  var action = t.dataset.action;
+  if (action === 'filter24') return toggleFilter24();
+  if (action === 'locate') return refreshLocation();
+  if (action === 'search') return showToast('검색 기능은 준비 중입니다.', 'info');
+  if (action === 'clear') return clearAllSelected();
+  if (action === 'route') return calculateRoute();
+  if (action === 'route-tmap') return startTmapFromRoute();
+  if (action === 'open-save') return openSaveDialog();
+  if (action === 'close-save') return closeSaveDialog();
+  if (action === 'confirm-save') return confirmSave();
+  if (action === 'open-manager') return openModal();
+  if (action === 'close-modal') return closeModal();
+
+  if (t.dataset.toggleSelect !== undefined) return toggleSelected(window._stores[+t.dataset.toggleSelect]);
+  if (t.dataset.toggleVisit !== undefined) return toggleVisited(window._stores[+t.dataset.toggleVisit]);
+  if (t.dataset.tmap !== undefined) return handleStoreTmap(window._stores[+t.dataset.tmap]);
+  if (t.dataset.loadRoute !== undefined) return loadSavedRoute(t.dataset.loadRoute);
+  if (t.dataset.deleteRoute !== undefined) return deleteSavedRoute(t.dataset.deleteRoute);
+  if (t.dataset.toggleRouteStop !== undefined) return toggleCurrentRouteStop(t.dataset.toggleRouteStop);
+});
+
+// 저장 다이얼로그 input 실시간 반영 + Enter 확정
+document.addEventListener('input', function (e) {
+  if (e.target.id === 'save-name-input') state.saveName = e.target.value;
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && state.saveDialogOpen) confirmSave();
+  if (e.key === 'Escape') {
+    if (state.saveDialogOpen) closeSaveDialog();
+    else if (state.modalOpen) closeModal();
+  }
+});
+
+/* ── 14. 시작 ── */
+loadData();
 </script>
 </body>
 </html>
