@@ -11,7 +11,7 @@
     --gray-50:#F8FAFC; --gray-100:#F1F5F9; --gray-200:#E2E8F0;
     --gray-300:#CBD5E1; --gray-400:#94A3B8; --gray-500:#64748B;
     --gray-600:#475569; --gray-700:#334155;
-    --green:#16A34A; --green-soft:#DCFCE7;
+    --green:#16A34A; --green-soft:#DCFCE7; --green-dark:#15803D;
     --red:#DC2626; --red-soft:#FEE2E2;
     --amber:#F59E0B; --amber-soft:#FEF3C7;
     --purple:#6D28D9; --purple-soft:#EDE9FE;
@@ -20,16 +20,16 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; background:var(--gray-100); color:var(--navy); -webkit-font-smoothing:antialiased; overscroll-behavior-y:contain; }
   #root { min-height:100vh; }
-  .app-shell { max-width:480px; margin:0 auto; min-height:100vh; background:#fff; display:flex; flex-direction:column; position:relative; box-shadow:0 0 24px rgba(15,23,42,0.06); padding-bottom:90px; }
+  .app-shell { max-width:480px; margin:0 auto; min-height:100vh; background:#fff; display:flex; flex-direction:column; position:relative; box-shadow:0 0 24px rgba(15,23,42,.06); padding-bottom:90px; }
   @media (min-width:481px){ body{background:var(--gray-200);} }
 
   .app-header { position:sticky; top:0; z-index:30; background:var(--navy); color:#fff; padding: calc(env(safe-area-inset-top,0px) + 14px) 16px 14px; }
   .app-header-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-  .app-title { font-size:20px; font-weight:800; letter-spacing:0.5px; }
-  .app-subtitle { font-size:11px; color:rgba(255,255,255,0.55); margin-top:2px; }
+  .app-title { font-size:20px; font-weight:800; letter-spacing:.5px; }
+  .app-subtitle { font-size:11px; color:rgba(255,255,255,.55); margin-top:2px; }
   .header-actions { display:flex; gap:8px; }
-  .icon-btn { display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.14); color:#fff; width:38px; height:38px; border-radius:10px; cursor:pointer; transition:background .15s; padding:0; }
-  .icon-btn:active { background:rgba(255,255,255,0.24); }
+  .icon-btn { display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.14); color:#fff; width:38px; height:38px; border-radius:10px; cursor:pointer; transition:background .15s; padding:0; }
+  .icon-btn:active { background:rgba(255,255,255,.24); }
   .icon-btn.loading { opacity:.6; pointer-events:none; }
   .loc-pill { display:flex; align-items:center; gap:6px; background:rgba(37,99,235,.18); border:1px solid rgba(59,130,246,.5); color:#BFDBFE; font-size:11px; padding:6px 10px; border-radius:999px; margin-top:10px; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .loc-pill.err { background:rgba(220,38,38,.18); border-color:rgba(248,113,113,.5); color:#FECACA; }
@@ -77,7 +77,8 @@
   .tag.sigungu { background:#E0F2FE; color:#0369A1; }
 
   .check-group { display:flex; flex-direction:column; gap:6px; flex-shrink:0; }
-  .check-btn { width:34px; height:34px; border-radius:8px; border:1.5px solid var(--gray-300); background:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all .15s; color:transparent; padding:0; }
+  /* ✓ 아이콘: 항상 stroke로 표시되도록 수정 */
+  .check-btn { width:34px; height:34px; border-radius:8px; border:1.5px solid var(--gray-300); background:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all .15s; color:var(--gray-400); padding:0; }
   .check-btn:active { transform:scale(.94); }
   .check-btn.select.on { background:var(--blue); border-color:var(--blue); color:#fff; }
   .check-btn.visit.on { background:var(--green); border-color:var(--green); color:#fff; }
@@ -94,18 +95,35 @@
   .route-action-btn:active { background:var(--gray-100); }
   .route-action-btn.save { background:var(--blue); color:#fff; border-color:var(--blue); }
   .route-action-btn.save:active { background:#1D4ED8; }
-  .route-start-tmap { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; margin-bottom:12px; padding:11px; border-radius:10px; background:#fff; border:1px solid var(--gray-300); color:var(--tmap-blue); font-size:13px; font-weight:700; cursor:pointer; }
+
+  /* 기존 검정 티맵 안내 버튼 → 유지 */
+  .route-start-tmap { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; margin-bottom:10px; padding:11px; border-radius:10px; background:#fff; border:1px solid var(--gray-300); color:var(--tmap-blue); font-size:13px; font-weight:700; cursor:pointer; }
   .route-start-tmap:active { background:var(--gray-100); }
+
+  /* 🆕 초록색 진행 버튼 */
+  .route-progress-btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; margin-bottom:12px; padding:12px; border-radius:10px; background:var(--green); border:none; color:#fff; font-size:13px; font-weight:700; cursor:pointer; transition:background .15s; }
+  .route-progress-btn:active { background:var(--green-dark); }
+  .route-progress-btn.done { background:var(--gray-400); }
+  .route-progress-btn.done:active { background:var(--gray-500); }
+
   .route-list { display:flex; flex-direction:column; gap:6px; }
-  .route-stop { display:flex; align-items:center; gap:10px; background:#fff; border-radius:10px; padding:10px 12px; border:1px solid #DBEAFE; }
+  .route-stop { display:flex; align-items:center; gap:10px; background:#fff; border-radius:10px; padding:10px 12px; border:1px solid #DBEAFE; transition:opacity .15s; }
+  .route-stop.done { opacity:.75; }
   .route-num { flex-shrink:0; width:24px; height:24px; border-radius:50%; background:var(--blue); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; }
   .route-num.done { background:var(--green); }
   .route-stop-info { flex:1; min-width:0; }
   .route-stop-name { font-size:13px; font-weight:700; color:var(--navy); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .route-stop.done .route-stop-name { color:var(--gray-400); text-decoration:line-through; }
   .route-stop-dist { font-size:11px; color:var(--gray-500); margin-top:2px; }
-  .route-stop .mini-check { width:26px; height:26px; border-radius:6px; border:1.5px solid var(--gray-300); background:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; color:transparent; padding:0; }
-  .route-stop .mini-check.on { background:var(--green); border-color:var(--green); color:#fff; }
+
+  /* 🆕 동선별 미니 컨트롤 그룹 */
+  .route-stop-controls { display:flex; flex-direction:column; gap:4px; flex-shrink:0; }
+  .mini-tmap { width:28px; height:28px; border-radius:6px; border:1px solid var(--gray-300); background:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; }
+  .mini-tmap:active { background:var(--gray-100); }
+  .mini-tmap svg { width:16px; height:16px; }
+  .mini-check { width:28px; height:28px; border-radius:6px; border:1.5px solid var(--gray-300); background:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; color:var(--gray-400); padding:0; }
+  .mini-check.on { background:var(--green); border-color:var(--green); color:#fff; }
+
   .route-missing { background:var(--amber-soft); border:1px solid #FDE68A; border-radius:10px; padding:10px 12px; font-size:12px; color:#92400E; margin-top:10px; line-height:1.4; }
   .route-error { background:var(--red-soft); border:1px solid #FECACA; border-radius:10px; padding:10px 12px; font-size:12px; color:var(--red); margin-bottom:12px; line-height:1.4; }
   .route-progress-bar { height:6px; background:#DBEAFE; border-radius:3px; overflow:hidden; margin:8px 0; }
@@ -123,7 +141,6 @@
   .toast.err { background:rgba(185,28,28,.96); }
   .toast.ok { background:rgba(22,163,74,.96); }
 
-  /* 모달 */
   .modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:50; display:flex; align-items:flex-end; justify-content:center; animation:fadeIn .18s ease-out; }
   .modal-sheet { width:100%; max-width:480px; max-height:85vh; background:#fff; border-radius:20px 20px 0 0; display:flex; flex-direction:column; animation:slideUp .25s ease-out; }
   @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
@@ -164,7 +181,8 @@
 
 <script>
 /* ═══════════════════════════════════════════════════════════════
-   PING_NAVI - 모바일 웹 버전 (모달 클릭 버그 수정)
+   PING_NAVI - 모바일 웹 버전
+   ▸ v3: 동선별 티맵/방문체크 + 다음시설안내 + 아이콘 수정
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── 1. 데이터 로드 ── */
@@ -213,10 +231,8 @@ function loadData() {
 
 /* ── 2. 상태 ── */
 var LS = {
-  SELECTED:'@PING_SELECTED_V1',
-  VISITED:'@PING_VISITED_V1',
-  FILTER24:'@PING_24H_FILTER_V1',
-  SAVED_ROUTES:'@PING_SAVED_ROUTES_V1',
+  SELECTED:'@PING_SELECTED_V1', VISITED:'@PING_VISITED_V1',
+  FILTER24:'@PING_24H_FILTER_V1', SAVED_ROUTES:'@PING_SAVED_ROUTES_V1',
   ACTIVE_ROUTE:'@PING_ACTIVE_ROUTE_V1'
 };
 
@@ -385,7 +401,6 @@ function saveCurrentRoute(name) {
   saveLS(LS.ACTIVE_ROUTE,saved.id);
   showToast('동선을 저장했습니다.','success');
 }
-
 function loadSavedRoute(id) {
   var r=state.savedRoutes.find(function(x){return x.id===id;});
   if(!r) { showToast('동선을 찾을 수 없습니다.','error'); return; }
@@ -394,7 +409,6 @@ function loadSavedRoute(id) {
     var store=findStoreByKey(item.key);
     if(store) restoredOrder.push(store); else missingRestore++;
   });
-  // segments를 storeKey 기반으로 재구성
   var restoredSegments = r.segments.map(function(seg){
     var store = findStoreByKey(seg.storeKey);
     return { to: store||{'시설명':'(사라진 시설)'}, distance:seg.distance, cumulative:seg.cumulative };
@@ -407,7 +421,6 @@ function loadSavedRoute(id) {
   if(missingRestore>0) showToast(missingRestore+'개 시설은 데이터에 없어 제외했습니다.','info');
   render();
 }
-
 function deleteSavedRoute(id) {
   if(!window.confirm('이 동선을 삭제할까요?')) return;
   state.savedRoutes=state.savedRoutes.filter(function(x){return x.id!==id;});
@@ -431,6 +444,28 @@ function toggleCurrentRouteStop(storeKeyStr) {
   if(idx>=0) list.splice(idx,1); else list.push(storeKeyStr);
   if(state.activeRouteId) saveLS(LS.SAVED_ROUTES,state.savedRoutes);
   render();
+}
+
+/* ── 8-1. 🆕 다음 시설 안내 로직 ── */
+// 방문 완료된 시설을 제외하고, 동선 순서 상 가장 앞선 미방문 시설 index 반환. 없으면 -1
+function findNextUnvisitedIndex() {
+  if(!state.route || state.route.order.length===0) return -1;
+  var progress = getCurrentRouteProgress();
+  for (var i = 0; i < state.route.order.length; i++) {
+    if (progress.indexOf(storeKey(state.route.order[i])) < 0) return i;
+  }
+  return -1;
+}
+// "다음 시설 안내" 버튼 동작: 현재 방문 안 한 첫 시설을 방문완료 처리 + 해당 시설로 티맵 안내
+function completeAndNavigateNext() {
+  if(!state.route || state.route.order.length===0) return;
+  var idx = findNextUnvisitedIndex();
+  if (idx < 0) { showToast('모든 시설을 방문 완료했습니다. 🎉','success'); return; }
+  var store = state.route.order[idx];
+  // 방문 완료 처리
+  toggleCurrentRouteStop(storeKey(store));
+  // 티맵 안내
+  handleStoreTmap(store);
 }
 
 /* ── 9. 이벤트 핸들러 ── */
@@ -541,8 +576,19 @@ function getFilteredStores() {
   return arr;
 }
 
-/* ── 11. SVG ── */
-var CHECK_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+/* ── 11. SVG 아이콘
+   ⚠ 아이콘 표시 문제 수정:
+   - 이전엔 `color:transparent` 로 두고 on 상태에서만 색이 나왔기 때문에
+     체크 안 된 상태에서 버튼이 그냥 '빈 사각형'으로 보였음.
+   - 이제는 체크 안 된 상태에서도 `color:var(--gray-400)` 로 연한 회색 체크 표시.
+   - `currentColor` 기반 SVG 이므로 색만 바꾸면 됨.
+*/
+function svgCheck(size) {
+  size = size || 16;
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+}
+var CHECK_SVG = svgCheck(16);
+var CHECK_SVG_SMALL = svgCheck(14);
 var LOC_SVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 var SEARCH_SVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
 var CLOCK_SVG='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
@@ -551,7 +597,9 @@ var ROUTE_SVG='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" strok
 var LIST_SVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>';
 var SAVE_SVG='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
 var LOAD_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>';
+var CHEVRON_RIGHT_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
 var TMAP_LOGO='<svg width="18" height="18" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><rect width="32" height="32" rx="7" fill="#2A5BAA"/><path d="M8 11h16v3.4h-6.1V25h-3.8V14.4H8z" fill="#fff"/></svg>';
+var TMAP_LOGO_SMALL='<svg width="16" height="16" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><rect width="32" height="32" rx="7" fill="#2A5BAA"/><path d="M8 11h16v3.4h-6.1V25h-3.8V14.4H8z" fill="#fff"/></svg>';
 
 /* ── 12. 렌더 ── */
 function renderHeader() {
@@ -616,28 +664,52 @@ function renderStoreItem(store, idx) {
     '<div class="store-tags">'+tags+'</div>'+
     '</div>'+
     '<div class="check-group">'+
-    '<button class="check-btn select '+(sel?'on':'')+'" data-toggle-select="'+idx+'" aria-label="동선 선택">'+(sel?CHECK_SVG:'')+'</button>'+
-    '<button class="check-btn visit '+(vis?'on':'')+'" data-toggle-visit="'+idx+'" aria-label="방문 완료">'+(vis?CHECK_SVG:'')+'</button>'+
+    // ✔ 체크 안 된 상태에서도 연한 회색 체크가 보이도록 항상 CHECK_SVG 출력
+    '<button class="check-btn select '+(sel?'on':'')+'" data-toggle-select="'+idx+'" aria-label="동선 선택" title="동선 선택">'+CHECK_SVG+'</button>'+
+    '<button class="check-btn visit '+(vis?'on':'')+'" data-toggle-visit="'+idx+'" aria-label="방문 완료" title="방문 완료">'+CHECK_SVG+'</button>'+
     '</div></div>'+
     '<button class="tmap-btn" data-tmap="'+idx+'">'+TMAP_LOGO+'<span>티맵 안내</span></button>'+
     '</div>';
 }
+
 function renderRoutePanel() {
   if(!state.route) return '';
   var r=state.route, progress=getCurrentRouteProgress(), doneCount=0;
   r.order.forEach(function(s){ if(progress.indexOf(storeKey(s))>=0) doneCount++; });
   var pct=r.order.length>0?Math.round(doneCount/r.order.length*100):0;
+
+  // 🆕 현재 방문할 시설 index (미방문 중 첫 번째)
+  var nextIdx = findNextUnvisitedIndex();
+  var nextStore = nextIdx >= 0 ? r.order[nextIdx] : null;
+  var allDone = nextIdx < 0 && r.order.length > 0;
+
   var html='<div class="route-panel">'+
     '<div class="route-head"><div class="route-title">추천 방문 동선'+
     (state.activeRouteId?' <span style="font-size:11px;color:var(--gray-500);font-weight:600;">(저장본)</span>':'')+
     '</div>'+
     '<div class="route-meta">'+r.order.length+'개 시설 · 총 직선거리 '+r.total.toFixed(2)+' km · 진행 '+doneCount+'/'+r.order.length+' ('+pct+'%)</div></div>'+
     '<div class="route-progress-bar"><div style="width:'+pct+'%"></div></div>';
+
   html+='<div class="route-actions">'+
     '<button class="route-action-btn save" data-action="open-save">'+SAVE_SVG+'동선 저장</button>'+
     '<button class="route-action-btn" data-action="open-manager">'+LIST_SVG+'저장 목록</button>'+
     '</div>';
-  if(r.order.length>0) html+='<button class="route-start-tmap" data-action="route-tmap">'+TMAP_LOGO+'<span>티맵으로 1번 매장 안내</span></button>';
+
+  // 기존 "티맵으로 1번 매장 안내"
+  if(r.order.length>0) {
+    html+='<button class="route-start-tmap" data-action="route-tmap">'+TMAP_LOGO+'<span>티맵으로 1번 매장 안내</span></button>';
+  }
+
+  // 🆕 초록색 "현재 시설 방문완료 · 다음 시설안내" 버튼
+  if(allDone) {
+    html+='<button class="route-progress-btn done" data-action="progress-next" disabled>'+
+      CHECK_SVG+'<span>모든 시설 방문 완료</span></button>';
+  } else if(nextStore) {
+    var nextLabel = '현재 시설 방문완료 · 다음 시설안내';
+    html+='<button class="route-progress-btn" data-action="progress-next">'+
+      CHECK_SVG+'<span>'+nextLabel+'</span>'+CHEVRON_RIGHT_SVG+'</button>';
+  }
+
   html+='<div class="route-list">';
   r.order.forEach(function(store,i){
     var key=storeKey(store), done=progress.indexOf(key)>=0, seg=r.segments[i];
@@ -646,10 +718,16 @@ function renderRoutePanel() {
       '<div class="route-num '+(done?'done':'')+'">'+(i+1)+'</div>'+
       '<div class="route-stop-info"><div class="route-stop-name">'+escapeHtml(store['시설명']||'(이름 없음)')+'</div>'+
       '<div class="route-stop-dist">'+dist+'</div></div>'+
-      '<button class="mini-check '+(done?'on':'')+'" data-toggle-route-stop="'+escapeHtml(key)+'" aria-label="방문 완료">'+(done?CHECK_SVG:'')+'</button>'+
+      '<div class="route-stop-controls">'+
+        // 🆕 동선별 미니 티맵 버튼
+        '<button class="mini-tmap" data-tmap-route-idx="'+i+'" title="티맵 안내" aria-label="티맵 안내">'+TMAP_LOGO_SMALL+'</button>'+
+        // 🆕 동선별 방문 체크
+        '<button class="mini-check '+(done?'on':'')+'" data-toggle-route-stop="'+escapeHtml(key)+'" title="방문 완료" aria-label="방문 완료">'+CHECK_SVG_SMALL+'</button>'+
+      '</div>'+
       '</div>';
   });
   html+='</div>';
+
   if(r.missing.length>0) {
     var names=r.missing.map(function(m){return m['시설명']||'(이름 없음)';}).join(', ');
     html+='<div class="route-missing">좌표가 없어 동선에서 제외된 시설 '+r.missing.length+'개: '+escapeHtml(names)+'</div>';
@@ -657,7 +735,6 @@ function renderRoutePanel() {
   html+='</div>'; return html;
 }
 
-/* ── 모달: 백드롭에만 닫기 이벤트, 내부 클릭은 data-action으로 처리 ── */
 function renderModal() {
   if(!state.modalOpen) return '';
   var list=state.savedRoutes, body='';
@@ -740,20 +817,15 @@ function render() {
   if(inp){ inp.focus(); inp.select(); }
 }
 
-/* ── 13. 이벤트 위임 (수정) ──
-   - 백드롭 클릭 시: data-backdrop === 'manager' 또는 'save' 인 경우에만 닫기
-   - 모달 내부 클릭 시: 이벤트 버블링이 백드롭까지 올라가도
-     target이 backdrop 그 자체가 아니면 닫지 않음
-*/
+/* ── 13. 이벤트 위임 ── */
 document.addEventListener('click', function(e) {
-  // 백드롭 자체 클릭 판정: e.target 이 backdrop 엘리먼트인 경우만
   var backdrop = e.target.closest('[data-backdrop]');
   if (backdrop && e.target === backdrop) {
     if (backdrop.dataset.backdrop === 'manager') return closeModal();
     if (backdrop.dataset.backdrop === 'save') return closeSaveDialog();
   }
 
-  var t = e.target.closest('[data-action], [data-region], [data-sigungu], [data-sort], [data-toggle-select], [data-toggle-visit], [data-tmap], [data-load-route], [data-delete-route], [data-toggle-route-stop]');
+  var t = e.target.closest('[data-action], [data-region], [data-sigungu], [data-sort], [data-toggle-select], [data-toggle-visit], [data-tmap], [data-tmap-route-idx], [data-load-route], [data-delete-route], [data-toggle-route-stop]');
   if(!t) return;
 
   if(t.dataset.region!==undefined) return selectRegion(t.dataset.region);
@@ -767,6 +839,7 @@ document.addEventListener('click', function(e) {
   if(action==='clear') return clearAllSelected();
   if(action==='route') return calculateRoute();
   if(action==='route-tmap') return startTmapFromRoute();
+  if(action==='progress-next') return completeAndNavigateNext();  // 🆕
   if(action==='open-save') return openSaveDialog();
   if(action==='close-save') return closeSaveDialog();
   if(action==='confirm-save') return confirmSave();
@@ -776,12 +849,16 @@ document.addEventListener('click', function(e) {
   if(t.dataset.toggleSelect!==undefined) return toggleSelected(window._stores[+t.dataset.toggleSelect]);
   if(t.dataset.toggleVisit!==undefined) return toggleVisited(window._stores[+t.dataset.toggleVisit]);
   if(t.dataset.tmap!==undefined) return handleStoreTmap(window._stores[+t.dataset.tmap]);
+  if(t.dataset.tmapRouteIdx!==undefined) {  // 🆕 동선별 티맵
+    var idx = +t.dataset.tmapRouteIdx;
+    if(state.route && state.route.order[idx]) return handleStoreTmap(state.route.order[idx]);
+    return;
+  }
   if(t.dataset.loadRoute!==undefined) return loadSavedRoute(t.dataset.loadRoute);
   if(t.dataset.deleteRoute!==undefined) return deleteSavedRoute(t.dataset.deleteRoute);
   if(t.dataset.toggleRouteStop!==undefined) return toggleCurrentRouteStop(t.dataset.toggleRouteStop);
 });
 
-// input 반영 + Enter / Esc
 document.addEventListener('input', function(e) {
   if(e.target.id==='save-name-input') state.saveName=e.target.value;
 });
