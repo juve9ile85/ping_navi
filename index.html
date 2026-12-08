@@ -28,9 +28,10 @@
   .app-title { font-size:20px; font-weight:800; letter-spacing:.5px; }
   .app-subtitle { font-size:11px; color:rgba(255,255,255,.55); margin-top:2px; }
   .header-actions { display:flex; gap:8px; }
-  .icon-btn { display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.14); color:#fff; width:38px; height:38px; border-radius:10px; cursor:pointer; transition:background .15s; padding:0; }
+  .icon-btn { display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.14); color:#fff; width:38px; height:38px; border-radius:10px; cursor:pointer; transition:background .15s; padding:0; position:relative; }
   .icon-btn:active { background:rgba(255,255,255,.24); }
   .icon-btn.loading { opacity:.6; pointer-events:none; }
+  .icon-btn .badge { position:absolute; top:-4px; right:-4px; background:var(--green); color:#fff; border-radius:999px; min-width:18px; height:18px; padding:0 5px; font-size:10px; font-weight:800; display:flex; align-items:center; justify-content:center; border:2px solid var(--navy); }
   .loc-pill { display:flex; align-items:center; gap:6px; background:rgba(37,99,235,.18); border:1px solid rgba(59,130,246,.5); color:#BFDBFE; font-size:11px; padding:6px 10px; border-radius:999px; margin-top:10px; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .loc-pill.err { background:rgba(220,38,38,.18); border-color:rgba(248,113,113,.5); color:#FECACA; }
   .loc-dot { width:6px; height:6px; border-radius:50%; background:#4ADE80; flex-shrink:0; }
@@ -61,6 +62,17 @@
   .empty { text-align:center; padding:60px 20px; color:var(--gray-400); font-size:13px; }
   .empty b { display:block; color:var(--gray-600); margin-bottom:6px; font-size:15px; }
 
+  /* 🆕 동선 요약 배너 (모달 열기 트리거) */
+  .route-banner { display:flex; align-items:center; gap:12px; width:100%; background:linear-gradient(135deg,#DBEAFE 0%,#EFF6FF 100%); border:1px solid #BFDBFE; border-radius:12px; padding:12px 14px; margin-bottom:12px; cursor:pointer; transition:transform .1s, box-shadow .15s; text-align:left; }
+  .route-banner:active { transform:scale(.99); box-shadow:0 0 0 2px rgba(37,99,235,.15); }
+  .route-banner-icon { flex-shrink:0; width:36px; height:36px; border-radius:10px; background:var(--blue); color:#fff; display:inline-flex; align-items:center; justify-content:center; }
+  .route-banner-info { flex:1; min-width:0; }
+  .route-banner-title { font-size:13px; font-weight:800; color:var(--blue); display:flex; align-items:center; gap:6px; }
+  .route-banner-meta { font-size:11px; color:var(--gray-600); margin-top:2px; }
+  .route-banner-bar { height:4px; background:#BFDBFE; border-radius:2px; overflow:hidden; margin-top:6px; }
+  .route-banner-bar > div { height:100%; background:var(--green); border-radius:2px; transition:width .3s; }
+  .route-banner-arrow { color:var(--blue); flex-shrink:0; }
+
   .store-card { background:#fff; border:1px solid var(--gray-200); border-radius:14px; padding:14px; margin-bottom:10px; transition:border-color .15s, box-shadow .15s; }
   .store-card.selected { border-color:var(--blue); box-shadow:0 0 0 2px rgba(37,99,235,.12); }
   .store-card.visited { background:var(--gray-50); }
@@ -77,7 +89,6 @@
   .tag.sigungu { background:#E0F2FE; color:#0369A1; }
 
   .check-group { display:flex; flex-direction:column; gap:6px; flex-shrink:0; }
-  /* ✓ 아이콘: 항상 stroke로 표시되도록 수정 */
   .check-btn { width:34px; height:34px; border-radius:8px; border:1.5px solid var(--gray-300); background:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all .15s; color:var(--gray-400); padding:0; }
   .check-btn:active { transform:scale(.94); }
   .check-btn.select.on { background:var(--blue); border-color:var(--blue); color:#fff; }
@@ -86,29 +97,40 @@
   .tmap-btn { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; margin-top:12px; padding:9px; border-radius:8px; background:#fff; border:1px solid var(--gray-300); color:var(--tmap-blue); font-size:13px; font-weight:700; cursor:pointer; transition:all .15s; }
   .tmap-btn:active { background:var(--gray-100); }
 
-  .route-panel { background:var(--blue-soft); border:1px solid #BFDBFE; border-radius:14px; padding:14px; margin-bottom:12px; }
-  .route-head { margin-bottom:10px; }
-  .route-title { font-size:14px; font-weight:800; color:var(--blue); }
-  .route-meta { font-size:11px; color:var(--gray-600); margin-top:2px; }
-  .route-actions { display:flex; gap:6px; margin-bottom:10px; }
-  .route-action-btn { flex:1; padding:8px; border-radius:8px; background:#fff; border:1px solid var(--gray-300); color:var(--gray-700); font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; }
+  /* ── 모달 공통 ── */
+  .modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:50; display:flex; align-items:flex-end; justify-content:center; animation:fadeIn .18s ease-out; }
+  .modal-sheet { width:100%; max-width:480px; max-height:88vh; background:#fff; border-radius:20px 20px 0 0; display:flex; flex-direction:column; animation:slideUp .25s ease-out; }
+  @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+  @keyframes slideUp { from{transform:translateY(100%);} to{transform:translateY(0);} }
+  .modal-head { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--gray-200); flex-shrink:0; }
+  .modal-title { font-size:16px; font-weight:800; }
+  .modal-close { width:32px; height:32px; border-radius:8px; background:var(--gray-100); border:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-size:18px; color:var(--gray-600); }
+  .modal-close:active { background:var(--gray-200); }
+  .modal-body { flex:1; overflow-y:auto; padding:16px 20px calc(env(safe-area-inset-bottom,0px) + 16px); }
+
+  /* ── 추천 동선 모달 ── */
+  .rm-summary { background:var(--blue-soft); border:1px solid #BFDBFE; border-radius:12px; padding:14px; margin-bottom:14px; }
+  .rm-summary-title { font-size:13px; font-weight:800; color:var(--blue); }
+  .rm-summary-meta { font-size:11px; color:var(--gray-600); margin-top:4px; }
+  .rm-progress-bar { height:6px; background:#DBEAFE; border-radius:3px; overflow:hidden; margin-top:10px; }
+  .rm-progress-bar > div { height:100%; background:var(--green); border-radius:3px; transition:width .3s; }
+
+  .rm-actions { display:flex; gap:6px; margin-bottom:10px; }
+  .route-action-btn { flex:1; padding:9px; border-radius:8px; background:#fff; border:1px solid var(--gray-300); color:var(--gray-700); font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; }
   .route-action-btn:active { background:var(--gray-100); }
   .route-action-btn.save { background:var(--blue); color:#fff; border-color:var(--blue); }
   .route-action-btn.save:active { background:#1D4ED8; }
 
-  /* 기존 검정 티맵 안내 버튼 → 유지 */
   .route-start-tmap { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; margin-bottom:10px; padding:11px; border-radius:10px; background:#fff; border:1px solid var(--gray-300); color:var(--tmap-blue); font-size:13px; font-weight:700; cursor:pointer; }
   .route-start-tmap:active { background:var(--gray-100); }
 
-  /* 🆕 초록색 진행 버튼 */
   .route-progress-btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; margin-bottom:12px; padding:12px; border-radius:10px; background:var(--green); border:none; color:#fff; font-size:13px; font-weight:700; cursor:pointer; transition:background .15s; }
   .route-progress-btn:active { background:var(--green-dark); }
-  .route-progress-btn.done { background:var(--gray-400); }
-  .route-progress-btn.done:active { background:var(--gray-500); }
+  .route-progress-btn.done { background:var(--gray-400); cursor:not-allowed; }
 
   .route-list { display:flex; flex-direction:column; gap:6px; }
   .route-stop { display:flex; align-items:center; gap:10px; background:#fff; border-radius:10px; padding:10px 12px; border:1px solid #DBEAFE; transition:opacity .15s; }
-  .route-stop.done { opacity:.75; }
+  .route-stop.done { opacity:.7; }
   .route-num { flex-shrink:0; width:24px; height:24px; border-radius:50%; background:var(--blue); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; }
   .route-num.done { background:var(--green); }
   .route-stop-info { flex:1; min-width:0; }
@@ -116,41 +138,16 @@
   .route-stop.done .route-stop-name { color:var(--gray-400); text-decoration:line-through; }
   .route-stop-dist { font-size:11px; color:var(--gray-500); margin-top:2px; }
 
-  /* 🆕 동선별 미니 컨트롤 그룹 */
   .route-stop-controls { display:flex; flex-direction:column; gap:4px; flex-shrink:0; }
   .mini-tmap { width:28px; height:28px; border-radius:6px; border:1px solid var(--gray-300); background:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; }
   .mini-tmap:active { background:var(--gray-100); }
-  .mini-tmap svg { width:16px; height:16px; }
   .mini-check { width:28px; height:28px; border-radius:6px; border:1.5px solid var(--gray-300); background:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; color:var(--gray-400); padding:0; }
   .mini-check.on { background:var(--green); border-color:var(--green); color:#fff; }
 
   .route-missing { background:var(--amber-soft); border:1px solid #FDE68A; border-radius:10px; padding:10px 12px; font-size:12px; color:#92400E; margin-top:10px; line-height:1.4; }
   .route-error { background:var(--red-soft); border:1px solid #FECACA; border-radius:10px; padding:10px 12px; font-size:12px; color:var(--red); margin-bottom:12px; line-height:1.4; }
-  .route-progress-bar { height:6px; background:#DBEAFE; border-radius:3px; overflow:hidden; margin:8px 0; }
-  .route-progress-bar > div { height:100%; background:var(--green); border-radius:3px; transition:width .3s; }
 
-  .bottom-bar { position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:100%; max-width:480px; background:#fff; border-top:1px solid var(--gray-200); padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 12px); display:flex; gap:8px; z-index:40; box-shadow:0 -4px 12px rgba(15,23,42,.06); }
-  .btn { flex:1; padding:14px; border-radius:12px; border:none; font-size:14px; font-weight:700; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
-  .btn:active { transform:scale(.98); }
-  .btn:disabled { opacity:.5; cursor:not-allowed; }
-  .btn-secondary { background:var(--gray-100); color:var(--gray-700); border:1px solid var(--gray-200); }
-  .btn-primary { background:var(--blue); color:#fff; }
-  .btn-icon { flex:0 0 52px; padding:14px; border-radius:12px; }
-
-  .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); max-width:90%; background:rgba(15,23,42,.94); color:#fff; padding:11px 18px; border-radius:999px; font-size:13px; font-weight:600; z-index:100; box-shadow:0 8px 24px rgba(0,0,0,.2); text-align:center; }
-  .toast.err { background:rgba(185,28,28,.96); }
-  .toast.ok { background:rgba(22,163,74,.96); }
-
-  .modal-backdrop { position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:50; display:flex; align-items:flex-end; justify-content:center; animation:fadeIn .18s ease-out; }
-  .modal-sheet { width:100%; max-width:480px; max-height:85vh; background:#fff; border-radius:20px 20px 0 0; display:flex; flex-direction:column; animation:slideUp .25s ease-out; }
-  @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
-  @keyframes slideUp { from{transform:translateY(100%);} to{transform:translateY(0);} }
-  .modal-head { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--gray-200); flex-shrink:0; }
-  .modal-title { font-size:16px; font-weight:800; }
-  .modal-close { width:32px; height:32px; border-radius:8px; background:var(--gray-100); border:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-size:18px; color:var(--gray-600); }
-  .modal-close:active { background:var(--gray-200); }
-  .modal-body { flex:1; overflow-y:auto; padding:16px 20px; }
-
+  /* ── 저장 동선 모달 ── */
   .saved-item { background:#fff; border:1px solid var(--gray-200); border-radius:12px; padding:14px; margin-bottom:10px; }
   .saved-item.active { border-color:var(--blue); box-shadow:0 0 0 2px rgba(37,99,235,.12); }
   .saved-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px; }
@@ -163,6 +160,19 @@
   .saved-actions button.load { background:var(--blue); color:#fff; border-color:var(--blue); }
   .saved-meta { font-size:12px; color:var(--gray-500); margin-bottom:8px; }
   .saved-stops { font-size:11px; color:var(--gray-600); line-height:1.6; background:var(--gray-50); border-radius:8px; padding:8px 10px; }
+
+  /* 하단 바 */
+  .bottom-bar { position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:100%; max-width:480px; background:#fff; border-top:1px solid var(--gray-200); padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 12px); display:flex; gap:8px; z-index:40; box-shadow:0 -4px 12px rgba(15,23,42,.06); }
+  .btn { flex:1; padding:14px; border-radius:12px; border:none; font-size:14px; font-weight:700; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn:active { transform:scale(.98); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-secondary { background:var(--gray-100); color:var(--gray-700); border:1px solid var(--gray-200); }
+  .btn-primary { background:var(--blue); color:#fff; }
+  .btn-icon { flex:0 0 52px; padding:14px; border-radius:12px; }
+
+  .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); max-width:90%; background:rgba(15,23,42,.94); color:#fff; padding:11px 18px; border-radius:999px; font-size:13px; font-weight:600; z-index:100; box-shadow:0 8px 24px rgba(0,0,0,.2); text-align:center; }
+  .toast.err { background:rgba(185,28,28,.96); }
+  .toast.ok { background:rgba(22,163,74,.96); }
 
   .loading { text-align:center; padding:60px 20px; color:var(--gray-400); font-size:13px; }
   .big-spinner { width:32px; height:32px; border:3px solid var(--gray-200); border-top-color:var(--blue); border-radius:50%; animation:spin .8s linear infinite; margin:0 auto 12px; }
@@ -181,8 +191,7 @@
 
 <script>
 /* ═══════════════════════════════════════════════════════════════
-   PING_NAVI - 모바일 웹 버전
-   ▸ v3: 동선별 티맵/방문체크 + 다음시설안내 + 아이콘 수정
+   PING_NAVI - v4: 추천 동선 모달화
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── 1. 데이터 로드 ── */
@@ -212,9 +221,7 @@ function loadData() {
   fetch('./data.json')
     .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
     .then(function (json) {
-      DATA_RAW = json;
-      DATA = buildRegionMap(json);
-      DATA_READY = true;
+      DATA_RAW = json; DATA = buildRegionMap(json); DATA_READY = true;
       var regions = Object.keys(DATA);
       if (regions.length > 0) { state.region = regions[0]; state.sigungu = '전체'; }
       render();
@@ -246,7 +253,9 @@ var state = {
   savedRoutes: loadLS(LS.SAVED_ROUTES, []),
   activeRouteId: loadLS(LS.ACTIVE_ROUTE, null),
   toast: null, location:null, locLoading:false, locError:'',
-  modalOpen:false, saveDialogOpen:false, saveName:''
+  modalOpen:false,          // 저장 동선 관리 모달
+  saveDialogOpen:false, saveName:'',
+  routeModalOpen:false      // 🆕 추천 동선 모달
 };
 
 /* ── 3. 유틸 ── */
@@ -393,7 +402,7 @@ function saveCurrentRoute(name) {
     total:state.route.total,
     missingCount:state.route.missing.length,
     startLocation:state.location?{lat:state.location.lat,lng:state.location.lng}:null,
-    progress:{visitedKeys:[]}
+    progress:{visitedKeys:getCurrentRouteProgress().slice()}
   };
   state.savedRoutes.unshift(saved);
   saveLS(LS.SAVED_ROUTES,state.savedRoutes);
@@ -417,6 +426,7 @@ function loadSavedRoute(id) {
   state.activeRouteId=r.id;
   saveLS(LS.ACTIVE_ROUTE,r.id);
   state.modalOpen=false;
+  state.routeModalOpen=true;   // 🆕 불러오면 추천 동선 모달 열기
   showToast('저장된 동선을 불러왔습니다.','success');
   if(missingRestore>0) showToast(missingRestore+'개 시설은 데이터에 없어 제외했습니다.','info');
   render();
@@ -445,9 +455,6 @@ function toggleCurrentRouteStop(storeKeyStr) {
   if(state.activeRouteId) saveLS(LS.SAVED_ROUTES,state.savedRoutes);
   render();
 }
-
-/* ── 8-1. 🆕 다음 시설 안내 로직 ── */
-// 방문 완료된 시설을 제외하고, 동선 순서 상 가장 앞선 미방문 시설 index 반환. 없으면 -1
 function findNextUnvisitedIndex() {
   if(!state.route || state.route.order.length===0) return -1;
   var progress = getCurrentRouteProgress();
@@ -456,15 +463,12 @@ function findNextUnvisitedIndex() {
   }
   return -1;
 }
-// "다음 시설 안내" 버튼 동작: 현재 방문 안 한 첫 시설을 방문완료 처리 + 해당 시설로 티맵 안내
 function completeAndNavigateNext() {
   if(!state.route || state.route.order.length===0) return;
   var idx = findNextUnvisitedIndex();
   if (idx < 0) { showToast('모든 시설을 방문 완료했습니다. 🎉','success'); return; }
   var store = state.route.order[idx];
-  // 방문 완료 처리
   toggleCurrentRouteStop(storeKey(store));
-  // 티맵 안내
   handleStoreTmap(store);
 }
 
@@ -525,6 +529,8 @@ function calculateRoute() {
     state.routeProgress['__current']=[];
     if(result.order.length===0) showToast('좌표가 있는 시설이 없어 동선을 계산할 수 없습니다.','error');
     else if(!start) showToast('현재 위치가 없어 첫 시설을 출발점으로 계산했습니다.','info');
+    // 🆕 계산 성공 시 모달 자동 열기
+    if(result.order.length>0) state.routeModalOpen=true;
   } catch(e) { state.routeError='동선 계산 중 오류가 발생했습니다.'; }
   render();
 }
@@ -537,10 +543,16 @@ function clearAllSelected() {
   if(!window.confirm('선택한 동선 항목을 모두 초기화할까요?\n(방문 완료 기록과 저장된 동선은 유지됩니다)')) return;
   state.selected=new Set(); saveLS(LS.SELECTED,[]);
   state.route=null; state.routeError=''; state.activeRouteId=null; saveLS(LS.ACTIVE_ROUTE,null);
+  state.routeModalOpen=false;
   showToast('선택 항목을 초기화했습니다.','success');
 }
 function openModal() { state.modalOpen=true; render(); }
 function closeModal() { state.modalOpen=false; render(); }
+function openRouteModal() {
+  if(!state.route) { showToast('먼저 동선을 계산해주세요.','info'); return; }
+  state.routeModalOpen=true; render();
+}
+function closeRouteModal() { state.routeModalOpen=false; render(); }
 function openSaveDialog() {
   if(!state.route||state.route.order.length===0) { showToast('저장할 동선이 없습니다.','error'); return; }
   state.saveDialogOpen=true;
@@ -576,13 +588,7 @@ function getFilteredStores() {
   return arr;
 }
 
-/* ── 11. SVG 아이콘
-   ⚠ 아이콘 표시 문제 수정:
-   - 이전엔 `color:transparent` 로 두고 on 상태에서만 색이 나왔기 때문에
-     체크 안 된 상태에서 버튼이 그냥 '빈 사각형'으로 보였음.
-   - 이제는 체크 안 된 상태에서도 `color:var(--gray-400)` 로 연한 회색 체크 표시.
-   - `currentColor` 기반 SVG 이므로 색만 바꾸면 됨.
-*/
+/* ── 11. SVG ── */
 function svgCheck(size) {
   size = size || 16;
   return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
@@ -648,6 +654,28 @@ function renderStats(stores) {
     '<div class="stat-chip"><b>'+vis+'</b>방문</div>'+
     '</div>';
 }
+
+/* 🆕 동선 요약 배너 (모달 열기) */
+function renderRouteBanner() {
+  if(!state.route || state.route.order.length===0) return '';
+  var r = state.route;
+  var progress = getCurrentRouteProgress();
+  var doneCount = 0;
+  r.order.forEach(function(s){ if(progress.indexOf(storeKey(s))>=0) doneCount++; });
+  var pct = Math.round(doneCount/r.order.length*100);
+  return '<button class="route-banner" data-action="open-route-modal">'+
+    '<div class="route-banner-icon">'+ROUTE_SVG+'</div>'+
+    '<div class="route-banner-info">'+
+    '<div class="route-banner-title">추천 방문 동선'+
+    (state.activeRouteId?' <span style="font-size:10px;color:var(--gray-500);">(저장본)</span>':'')+
+    '</div>'+
+    '<div class="route-banner-meta">'+r.order.length+'개 시설 · 총 '+r.total.toFixed(2)+' km · 진행 '+doneCount+'/'+r.order.length+'</div>'+
+    '<div class="route-banner-bar"><div style="width:'+pct+'%"></div></div>'+
+    '</div>'+
+    '<span class="route-banner-arrow">'+CHEVRON_RIGHT_SVG+'</span>'+
+    '</button>';
+}
+
 function renderStoreItem(store, idx) {
   var k=storeKey(store), sel=state.selected.has(k), vis=state.visited.has(k), tags='';
   if(store['시군구']) tags+='<span class="tag sigungu">'+escapeHtml(store['시군구'])+'</span>';
@@ -664,7 +692,6 @@ function renderStoreItem(store, idx) {
     '<div class="store-tags">'+tags+'</div>'+
     '</div>'+
     '<div class="check-group">'+
-    // ✔ 체크 안 된 상태에서도 연한 회색 체크가 보이도록 항상 CHECK_SVG 출력
     '<button class="check-btn select '+(sel?'on':'')+'" data-toggle-select="'+idx+'" aria-label="동선 선택" title="동선 선택">'+CHECK_SVG+'</button>'+
     '<button class="check-btn visit '+(vis?'on':'')+'" data-toggle-visit="'+idx+'" aria-label="방문 완료" title="방문 완료">'+CHECK_SVG+'</button>'+
     '</div></div>'+
@@ -672,44 +699,46 @@ function renderStoreItem(store, idx) {
     '</div>';
 }
 
-function renderRoutePanel() {
-  if(!state.route) return '';
+/* 🆕 추천 동선 모달 내용 */
+function renderRouteModalContent() {
+  if(!state.route || state.route.order.length===0) {
+    return '<div class="empty"><b>표시할 동선이 없습니다</b>시설을 선택하고 동선 계산을 해주세요.</div>';
+  }
   var r=state.route, progress=getCurrentRouteProgress(), doneCount=0;
   r.order.forEach(function(s){ if(progress.indexOf(storeKey(s))>=0) doneCount++; });
-  var pct=r.order.length>0?Math.round(doneCount/r.order.length*100):0;
+  var pct = r.order.length>0 ? Math.round(doneCount/r.order.length*100) : 0;
 
-  // 🆕 현재 방문할 시설 index (미방문 중 첫 번째)
   var nextIdx = findNextUnvisitedIndex();
   var nextStore = nextIdx >= 0 ? r.order[nextIdx] : null;
   var allDone = nextIdx < 0 && r.order.length > 0;
 
-  var html='<div class="route-panel">'+
-    '<div class="route-head"><div class="route-title">추천 방문 동선'+
+  var html='<div class="rm-summary">'+
+    '<div class="rm-summary-title">추천 방문 동선'+
     (state.activeRouteId?' <span style="font-size:11px;color:var(--gray-500);font-weight:600;">(저장본)</span>':'')+
     '</div>'+
-    '<div class="route-meta">'+r.order.length+'개 시설 · 총 직선거리 '+r.total.toFixed(2)+' km · 진행 '+doneCount+'/'+r.order.length+' ('+pct+'%)</div></div>'+
-    '<div class="route-progress-bar"><div style="width:'+pct+'%"></div></div>';
+    '<div class="rm-summary-meta">'+r.order.length+'개 시설 · 총 직선거리 '+r.total.toFixed(2)+' km · 진행 '+doneCount+'/'+r.order.length+' ('+pct+'%)</div>'+
+    '<div class="rm-progress-bar"><div style="width:'+pct+'%"></div></div>'+
+    '</div>';
 
-  html+='<div class="route-actions">'+
+  // 저장/목록
+  html+='<div class="rm-actions">'+
     '<button class="route-action-btn save" data-action="open-save">'+SAVE_SVG+'동선 저장</button>'+
     '<button class="route-action-btn" data-action="open-manager">'+LIST_SVG+'저장 목록</button>'+
     '</div>';
 
-  // 기존 "티맵으로 1번 매장 안내"
+  // 1번 매장 안내
   if(r.order.length>0) {
     html+='<button class="route-start-tmap" data-action="route-tmap">'+TMAP_LOGO+'<span>티맵으로 1번 매장 안내</span></button>';
   }
 
-  // 🆕 초록색 "현재 시설 방문완료 · 다음 시설안내" 버튼
+  // 진행 버튼
   if(allDone) {
-    html+='<button class="route-progress-btn done" data-action="progress-next" disabled>'+
-      CHECK_SVG+'<span>모든 시설 방문 완료</span></button>';
+    html+='<button class="route-progress-btn done" disabled>'+CHECK_SVG+'<span>모든 시설 방문 완료</span></button>';
   } else if(nextStore) {
-    var nextLabel = '현재 시설 방문완료 · 다음 시설안내';
-    html+='<button class="route-progress-btn" data-action="progress-next">'+
-      CHECK_SVG+'<span>'+nextLabel+'</span>'+CHEVRON_RIGHT_SVG+'</button>';
+    html+='<button class="route-progress-btn" data-action="progress-next">'+CHECK_SVG+'<span>현재 시설 방문완료 · 다음 시설안내</span>'+CHEVRON_RIGHT_SVG+'</button>';
   }
 
+  // 동선 리스트
   html+='<div class="route-list">';
   r.order.forEach(function(store,i){
     var key=storeKey(store), done=progress.indexOf(key)>=0, seg=r.segments[i];
@@ -719,9 +748,7 @@ function renderRoutePanel() {
       '<div class="route-stop-info"><div class="route-stop-name">'+escapeHtml(store['시설명']||'(이름 없음)')+'</div>'+
       '<div class="route-stop-dist">'+dist+'</div></div>'+
       '<div class="route-stop-controls">'+
-        // 🆕 동선별 미니 티맵 버튼
         '<button class="mini-tmap" data-tmap-route-idx="'+i+'" title="티맵 안내" aria-label="티맵 안내">'+TMAP_LOGO_SMALL+'</button>'+
-        // 🆕 동선별 방문 체크
         '<button class="mini-check '+(done?'on':'')+'" data-toggle-route-stop="'+escapeHtml(key)+'" title="방문 완료" aria-label="방문 완료">'+CHECK_SVG_SMALL+'</button>'+
       '</div>'+
       '</div>';
@@ -732,9 +759,10 @@ function renderRoutePanel() {
     var names=r.missing.map(function(m){return m['시설명']||'(이름 없음)';}).join(', ');
     html+='<div class="route-missing">좌표가 없어 동선에서 제외된 시설 '+r.missing.length+'개: '+escapeHtml(names)+'</div>';
   }
-  html+='</div>'; return html;
+  return html;
 }
 
+/* 저장 동선 관리 모달 */
 function renderModal() {
   if(!state.modalOpen) return '';
   var list=state.savedRoutes, body='';
@@ -769,6 +797,17 @@ function renderModal() {
     '</div></div>';
 }
 
+/* 🆕 추천 동선 모달 */
+function renderRouteModal() {
+  if(!state.routeModalOpen) return '';
+  return '<div class="modal-backdrop" data-backdrop="route">'+
+    '<div class="modal-sheet">'+
+    '<div class="modal-head"><div class="modal-title">추천 방문 동선</div>'+
+    '<button class="modal-close" data-action="close-route-modal">×</button></div>'+
+    '<div class="modal-body">'+renderRouteModalContent()+'</div>'+
+    '</div></div>';
+}
+
 function renderSaveDialog() {
   if(!state.saveDialogOpen) return '';
   return '<div class="modal-backdrop" data-backdrop="save">'+
@@ -788,10 +827,11 @@ function render() {
   if(!DATA_READY) return;
   var stores=getFilteredStores(), content='';
   if(state.routeError) content+='<div class="route-error">'+escapeHtml(state.routeError)+'</div>';
-  content+=renderRoutePanel();
+  content+=renderRouteBanner();   // 🆕 인라인 대신 요약 배너
   if(stores.length===0) content+='<div class="empty"><b>표시할 시설이 없습니다</b>24시간 필터를 해제하거나 다른 시군구를 선택해주세요.</div>';
   else stores.forEach(function(s,i){ content+=renderStoreItem(s,i); });
 
+  var routeBadge = (state.route && state.route.order.length>0) ? '<span class="badge">'+state.route.order.length+'</span>' : '';
   var html='<div class="app-shell">'+
     renderHeader()+
     renderRegionTabs()+
@@ -802,13 +842,14 @@ function render() {
     '<div class="bottom-bar">'+
     '<button class="btn btn-secondary" data-action="clear" '+(state.selected.size===0?'disabled':'')+'>'+TRASH_SVG+'선택 초기화</button>'+
     '<button class="btn btn-icon btn-secondary" data-action="open-manager" title="저장 동선">'+LIST_SVG+'</button>'+
+    '<button class="btn btn-icon btn-secondary" data-action="open-route-modal" title="추천 동선" '+(state.route?'':'disabled')+'>'+ROUTE_SVG+routeBadge+'</button>'+
     '<button class="btn btn-primary" data-action="route" '+(state.selected.size===0?'disabled':'')+'>'+ROUTE_SVG+'동선 계산</button>'+
     '</div>';
   if(state.toast) {
     var tcls=state.toast.type==='error'?'err':state.toast.type==='success'?'ok':'';
     html+='<div class="toast '+tcls+'">'+escapeHtml(state.toast.message)+'</div>';
   }
-  html+=renderModal()+renderSaveDialog();
+  html+=renderRouteModal()+renderModal()+renderSaveDialog();
   html+='</div>';
 
   document.getElementById('root').innerHTML=html;
@@ -821,6 +862,7 @@ function render() {
 document.addEventListener('click', function(e) {
   var backdrop = e.target.closest('[data-backdrop]');
   if (backdrop && e.target === backdrop) {
+    if (backdrop.dataset.backdrop === 'route') return closeRouteModal();
     if (backdrop.dataset.backdrop === 'manager') return closeModal();
     if (backdrop.dataset.backdrop === 'save') return closeSaveDialog();
   }
@@ -839,17 +881,19 @@ document.addEventListener('click', function(e) {
   if(action==='clear') return clearAllSelected();
   if(action==='route') return calculateRoute();
   if(action==='route-tmap') return startTmapFromRoute();
-  if(action==='progress-next') return completeAndNavigateNext();  // 🆕
+  if(action==='progress-next') return completeAndNavigateNext();
   if(action==='open-save') return openSaveDialog();
   if(action==='close-save') return closeSaveDialog();
   if(action==='confirm-save') return confirmSave();
   if(action==='open-manager') return openModal();
   if(action==='close-modal') return closeModal();
+  if(action==='open-route-modal') return openRouteModal();      // 🆕
+  if(action==='close-route-modal') return closeRouteModal();    // 🆕
 
   if(t.dataset.toggleSelect!==undefined) return toggleSelected(window._stores[+t.dataset.toggleSelect]);
   if(t.dataset.toggleVisit!==undefined) return toggleVisited(window._stores[+t.dataset.toggleVisit]);
   if(t.dataset.tmap!==undefined) return handleStoreTmap(window._stores[+t.dataset.tmap]);
-  if(t.dataset.tmapRouteIdx!==undefined) {  // 🆕 동선별 티맵
+  if(t.dataset.tmapRouteIdx!==undefined) {
     var idx = +t.dataset.tmapRouteIdx;
     if(state.route && state.route.order[idx]) return handleStoreTmap(state.route.order[idx]);
     return;
@@ -867,6 +911,7 @@ document.addEventListener('keydown', function(e) {
   if(e.key==='Escape') {
     if(state.saveDialogOpen) closeSaveDialog();
     else if(state.modalOpen) closeModal();
+    else if(state.routeModalOpen) closeRouteModal();
   }
 });
 
